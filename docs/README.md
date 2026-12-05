@@ -2,7 +2,7 @@
 
 > **读者**：第一次进 `docs/`、要判断“该看哪篇”的人。  
 > **读完能做**：按角色找到需求/设计/计划，不再逐个翻。  
-> **状态**：有效（设计 v1.3 定稿；代码未开始）。  
+> **状态**：有效（设计 v1.4 定稿；代码未开始）。  
 > **最后校验**：2026-12-02
 
 ---
@@ -13,9 +13,10 @@
 
 | 子目录 | 放什么 | 状态 | 入口 |
 | --- | --- | --- | --- |
-| `requirements/` | 需求基线 V1.0 + 需求补充 v1.3 + 索引 | 生效 | [requirements/README.md](requirements/README.md) |
-| `design/` | 设计 v0.1–v1.3 + 已抛弃的 Python 参考稿 + 索引 | 当前 v1.3 | [design/README.md](design/README.md) |
+| `requirements/` | 需求基线 V1.0 + 需求补充 v1.3/v1.4 + 索引 | 生效 | [requirements/README.md](requirements/README.md) |
+| `design/` | 设计 v0.1–v1.4 + 已抛弃的 Python 参考稿 + 索引 | 当前 v1.4 | [design/README.md](design/README.md) |
 | `plan/` | 分块任务计划 v1 + 索引 | 计划完成，代码未开始 | [plan/README.md](plan/README.md) |
+| `deployment.md` / `development.md` / `runbook.md` | 部署 / 开发 / 运维文档 | 计划中（占位四行头） | 文件自身 |
 | `docs/<direction>/` | 贡献者方向文档（登记后生效） | 登记后生效 | 该目录 `README.md` |
 
 ### 1.1 权限与目录边界（重要）
@@ -53,21 +54,21 @@
 
 1. [requirements/README.md](requirements/README.md) — 需求怎么读、哪份优先。
 2. [requirements/baseline-v1.0.md](requirements/baseline-v1.0.md) — 原始需求。
-3. [requirements/supplement-v1.3.md](requirements/supplement-v1.3.md) — 多用户/权限/确认/审计的补充。
-4. [design/design-v1.3.md](design/design-v1.3.md) — 当前设计。
+3. [requirements/supplement-v1.4.md](requirements/supplement-v1.4.md) — 多用户/权限/确认/审计的补充。
+4. [design/design-v1.4.md](design/design-v1.4.md) — 当前设计。
 5. [plan/tasks-v1.md](plan/tasks-v1.md) — 怎么拆给多人做。
 
 ### 开发
 
-1. [design/design-v1.3.md](design/design-v1.3.md) — 先看接口边界与决策档案。
+1. [design/design-v1.4.md](design/design-v1.4.md) — 先看接口边界与决策档案。
 2. [plan/tasks-v1.md](plan/tasks-v1.md) — 找自己的模块/Task、依赖、接口、验收。
-3. [requirements/supplement-v1.3.md](requirements/supplement-v1.3.md) — 权限/确认/字段语义。
+3. [requirements/supplement-v1.4.md](requirements/supplement-v1.4.md) — 权限/确认/字段语义。
 
 ### 测试
 
-1. [requirements/supplement-v1.3.md](requirements/supplement-v1.3.md) — AC-01–AC-14。
+1. [requirements/supplement-v1.4.md](requirements/supplement-v1.4.md) — AC-01–AC-20。
 2. [plan/tasks-v1.md](plan/tasks-v1.md) — T1 测试/集成/部署。
-3. [design/design-v1.3.md](design/design-v1.3.md) — 状态机/接口/错误码。
+3. [design/design-v1.4.md](design/design-v1.4.md) — 状态机/接口/错误码。
 
 ### 考古“为什么不是 Python/单库”
 
@@ -96,7 +97,7 @@
 
 ## 5. 当前边界
 
-- 当前设计：v1.3（Go + Vue 3 + Element Plus + 三库）。
-- 当前需求：baseline V1.0 + supplement v1.3。
+- 当前设计：v1.4（Go + Vue 3 + Element Plus + 三库）。
+- 当前需求：baseline V1.0 + supplement v1.3 + supplement v1.4（冲突时以 v1.4 为准）。
 - 当前计划：13 模块 / 45 个 Task。
 - 代码：**未开始**；`src/`、迁移、Compose 都还未创建。

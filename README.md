@@ -1,6 +1,6 @@
 # 发票管理系统
 
-> Docker 单机部署的发票报销管理系统：多用户 + 5 个权限开关 + 未处理/已处理/已报销 + 四类材料 + 最终确认 + 按类导出 ZIP。  
+> Docker 单机部署的发票报销管理系统：多用户 + 5 个权限开关 + 未处理/已处理/已报销/待修订 + 四类材料 + 最终确认 + 按类导出 ZIP。  
 > **当前状态：设计完成，代码未开始**。仓库目前只有需求、设计、任务计划；`src/`、`docker-compose.yml`、数据库迁移都尚未创建，**当前不可运行**。
 
 ---
@@ -46,8 +46,8 @@
 | 项 | 状态 |
 | --- | --- |
 | 需求基线 V1.0 | 完成，已归档为 [baseline-v1.0.md](docs/requirements/baseline-v1.0.md) |
-| 需求补充 v1.3 | 完成，见 [supplement-v1.3.md](docs/requirements/supplement-v1.3.md) |
-| 设计 v1.3 | 完成，见 [design-v1.3.md](docs/design/design-v1.3.md) |
+| 需求补充 v1.4 | 完成，见 [supplement-v1.4.md](docs/requirements/supplement-v1.4.md)（v1.3 保留，冲突时以 v1.4 为准） |
+| 设计 v1.4 | 完成，见 [design-v1.4.md](docs/design/design-v1.4.md) |
 | 任务计划 v1 | 完成（13 模块 / 45 个 Task），见 [tasks-v1.md](docs/plan/tasks-v1.md) |
 | `src/` 代码 | **未开始** |
 | 数据库迁移 | **未开始** |
@@ -66,11 +66,11 @@
 | 权限开关 | 5 个布尔开关，逐人配置；服务端每个接口校验 |
 | 报销记录 | 新建/编辑/查看/删除；`id` 系统 12 位唯一；`code` 票面代码 |
 | 四类材料 | 发票 / 查验 / 支付记录 / 使用记录；每类可多份；上传/下载/删除 |
-| 三态判定 | 材料完整性自动判定未处理/已处理；已处理由 `ac_check` 最终确认成已报销 |
-| 历史 | 三 Tab、筛选、分页、计数；`ac_list` 只看自己，`ac_check`/`ac_set` 看全部 |
+| 四态判定 | 材料完整性自动判定未处理/已处理；已处理由 `ac_check` 最终确认成已报销；待修订为撤回后的编辑态 |
+| 历史 | 四 Tab（含待修订）、筛选、分页、计数；`ac_list` 只看自己，`ac_check`/`ac_set` 看全部 |
 | 导出 | 按三类导出 ZIP；`ac_export` 独立授权；失败不生成不完整包 |
 | 后台 | 用户、权限开关、操作日志（`cmt_log`） |
-| 审计 | 创建/更新/撤回/提交/确认/导出/权限变更全部落 `cmt_log` |
+| 审计 | 创建/更新/撤回/提交/确认/导出/权限变更/删除全部落 `cmt_log` |
 
 ---
 
@@ -98,9 +98,11 @@
 ## 5. 状态与材料
 
 ```text
-未处理 --四类必需材料齐全--> 已处理 --ac_check 最终确认--> 已报销
-   ^                            |
-   +------材料删除/类型变更-------+
+新建 ──▶ 未处理 ──必需材料齐全──▶ 已处理 ──ac_check 确认──▶ 已报销（终态）
+           │  ▲                    │
+       撤回 │  │ 提交（齐→已处理/缺→未处理） │ 撤回
+           ▼  │                    ▼
+         待修订 ◀──────────────────┘
 ```
 
 | 费用类型 | 发票 | 查验 | 支付 | 使用 | 结果 |
@@ -109,6 +111,7 @@
 | 非实物类 `amo_type=0` | 必需 | 必需 | 必需 | 不要求 | 已处理 |
 
 - 有效材料 = 材料行存在 + 文件存在 + 可读 + `size>0`。
+- 待修订 = 撤回后的编辑态：不参与材料判定，仅 owner 可见，不可确认、不导出。
 - 已报销是终态：不可编辑、不可删材料、不可撤销。
 - 不新增“待审查/需补充”状态：“待审查”=已处理，“需补充”=未处理。
 
@@ -166,7 +169,7 @@ data/db/{user,invoice,cmt_log}.db + data/files + data/exports
 Invoice/
 ├─ docs/
 │  ├─ requirements/        # 需求基线 + 补充 + 索引
-│  ├─ design/              # 设计 v0.1–v1.3 + 已抛弃参考稿 + 索引
+│  ├─ design/              # 设计 v0.1–v1.4 + 已抛弃参考稿 + 索引
 │  └─ plan/                # 分块任务计划 + 索引
 ├─ README.md
 └─ LICENSE
@@ -195,32 +198,32 @@ Invoice/
 ### 8.3 文件夹总表（含未创建）
 
 > **状态图例**：**现有** = 已在仓库；**计划中** = 设计/任务已规划、尚未创建；**运行期** = 运行时生成、不入库；**登记后生效** = 非管理员方向目录，须先在 [docs/README.md](docs/README.md) §1.1 登记。  
-> **未在表中出现的目录一律视为未规划；不得自行创建。** 唯一例外：`docs/<direction>/` 可由贡献者按 [docs/README.md](docs/README.md) §1.1 登记后创建。其他目录要新增，先改设计 v1.3 与任务计划并获得授权。
+> **未在表中出现的目录一律视为未规划；不得自行创建。** 唯一例外：`docs/<direction>/` 可由贡献者按 [docs/README.md](docs/README.md) §1.1 登记后创建。其他目录要新增，先改设计 v1.4 与任务计划并获得授权。
 
 | 路径 | 状态 | 放什么 | 不放什么 | 依据 |
 | --- | --- | --- | --- | --- |
 | `docs/` | 现有 | 文档系统：需求/设计/计划 + 方向目录 | 代码、运行数据、临时笔记 | [docs/README.md](docs/README.md) |
 | `docs/requirements/` | 现有 | 需求基线 + 补充 + 索引 | 设计正文、任务正文 | [requirements/README.md](docs/requirements/README.md) |
-| `docs/design/` | 现有 | 设计 v0.1–v1.3、已抛弃参考稿、索引 | 需求原文、任务正文 | [design/README.md](docs/design/README.md) |
+| `docs/design/` | 现有 | 设计 v0.1–v1.4、已抛弃参考稿、索引 | 需求原文、任务正文 | [design/README.md](docs/design/README.md) |
 | `docs/plan/` | 现有 | 任务计划 + 计划索引 | 代码、设计正文 | [plan/README.md](docs/plan/README.md) |
 | `docs/<direction>/` | 登记后生效 | 贡献者方向文档：只放文档 + 同结构 README | 代码、运行数据、临时笔记；未登记先建 | [docs/README.md](docs/README.md) §1.1 |
-| `src/` | 计划中 | 要运行、要发布的代码 | 文档、测试数据、运行数据 | [design-v1.3.md](docs/design/design-v1.3.md) |
-| `src/server/` | 计划中 | Go 服务：`cmd/server` + `internal` + `migrations` | 前端代码、运行数据 | [design-v1.3.md](docs/design/design-v1.3.md) |
-| `src/server/cmd/server/` | 计划中 | 唯一入口 `main.go`，只做装配 | 业务实现 | [design-v1.3.md](docs/design/design-v1.3.md) |
-| `src/server/internal/` | 计划中 | `api` / `core` / `db` / `models` / `schemas` / `repositories` / `services` / `domain` / `storage` / `workers` | 跨层乱放、直接读写别的模块表 | [design-v1.3.md](docs/design/design-v1.3.md) |
-| `src/server/migrations/` | 计划中 | 三库 SQL 迁移（`0001_user.sql` 等） | 运行时 `data/db` 文件 | [design-v1.3.md](docs/design/design-v1.3.md) |
-| `src/web/` | 计划中 | Vue 3 + TS + Element Plus + Vite | Go 代码、运行数据 | [design-v1.3.md](docs/design/design-v1.3.md) |
-| `src/web/src/` | 计划中 | `main.ts` / `router` / `api` / `stores` / `views` / `components` / `types` / `styles` | 构建产物 `dist` | [design-v1.3.md](docs/design/design-v1.3.md) |
-| `testing/` | 计划中 | 只做验证，不进发布物 | 业务实现、镜像内容 | [design-v1.3.md](docs/design/design-v1.3.md) |
+| `src/` | 计划中 | 要运行、要发布的代码 | 文档、测试数据、运行数据 | [design-v1.4.md](docs/design/design-v1.4.md) |
+| `src/server/` | 计划中 | Go 服务：`cmd/server` + `internal` + `migrations` | 前端代码、运行数据 | [design-v1.4.md](docs/design/design-v1.4.md) |
+| `src/server/cmd/server/` | 计划中 | 唯一入口 `main.go`，只做装配 | 业务实现 | [design-v1.4.md](docs/design/design-v1.4.md) |
+| `src/server/internal/` | 计划中 | `api` / `core` / `db` / `models` / `schemas` / `repositories` / `services` / `domain` / `storage` / `workers` | 跨层乱放、直接读写别的模块表 | [design-v1.4.md](docs/design/design-v1.4.md) |
+| `src/server/migrations/` | 计划中 | 三库 SQL 迁移（`0001_user.sql` 等） | 运行时 `data/db` 文件 | [design-v1.4.md](docs/design/design-v1.4.md) |
+| `src/web/` | 计划中 | Vue 3 + TS + Element Plus + Vite | Go 代码、运行数据 | [design-v1.4.md](docs/design/design-v1.4.md) |
+| `src/web/src/` | 计划中 | `main.ts` / `router` / `api` / `stores` / `views` / `components` / `types` / `styles` | 构建产物 `dist` | [design-v1.4.md](docs/design/design-v1.4.md) |
+| `testing/` | 计划中 | 只做验证，不进发布物 | 业务实现、镜像内容 | [design-v1.4.md](docs/design/design-v1.4.md) |
 | `testing/unit/` | 计划中 | 单测 + 契约测试 | 真进程 e2e | [tasks-v1.md](docs/plan/tasks-v1.md) T1 |
 | `testing/e2e/` | 计划中 | Playwright 真进程链路 | 单测/契约测试 | [tasks-v1.md](docs/plan/tasks-v1.md) T1 |
-| `automation/` | 计划中 | `Dockerfile` / `build.ps1` / `release.ps1` | 业务代码、运行数据 | [design-v1.3.md](docs/design/design-v1.3.md) |
-| `scripts/` | 计划中 | `dev.ps1` / `check.ps1` / `backup.ps1` / `restore.ps1` | 发布产物、业务代码 | [design-v1.3.md](docs/design/design-v1.3.md) |
+| `automation/` | 计划中 | `Dockerfile` / `build.ps1` / `release.ps1` | 业务代码、运行数据 | [design-v1.4.md](docs/design/design-v1.4.md) |
+| `scripts/` | 计划中 | `dev.ps1` / `check.ps1` / `backup.ps1` / `restore.ps1` | 发布产物、业务代码 | [design-v1.4.md](docs/design/design-v1.4.md) |
 | `.github/workflows/` | 计划中 | GitHub Actions CI（`ci.yml`） | 业务代码、部署脚本 | [tasks-v1.md](docs/plan/tasks-v1.md) C0-T4 |
-| `data/` | 运行期 | `db` / `files` / `exports` | 代码、文档 | [design-v1.3.md](docs/design/design-v1.3.md) |
-| `data/db/` | 运行期 | `user.db` / `invoice.db` / `cmt_log.db` | 迁移 SQL | [design-v1.3.md](docs/design/design-v1.3.md) |
-| `data/files/` | 运行期 | 材料文件：`{invoice_id}/{uuid}.{ext}` | 元数据、代码 | [design-v1.3.md](docs/design/design-v1.3.md) |
-| `data/exports/` | 运行期 | `tmp/*.part`、导出 ZIP | 原始材料、代码 | [design-v1.3.md](docs/design/design-v1.3.md) |
+| `data/` | 运行期 | `db` / `files` / `exports` | 代码、文档 | [design-v1.4.md](docs/design/design-v1.4.md) |
+| `data/db/` | 运行期 | `user.db` / `invoice.db` / `cmt_log.db` | 迁移 SQL | [design-v1.4.md](docs/design/design-v1.4.md) |
+| `data/files/` | 运行期 | 材料文件：`{invoice_id}/{uuid}.{ext}` | 元数据、代码 | [design-v1.4.md](docs/design/design-v1.4.md) |
+| `data/exports/` | 运行期 | `tmp/*.part`、导出 ZIP | 原始材料、代码 | [design-v1.4.md](docs/design/design-v1.4.md) |
 
 ### 8.4 根文件
 
@@ -264,15 +267,15 @@ data/
 | --- | --- |
 | 看需求与验收 | [docs/requirements/README.md](docs/requirements/README.md) |
 | 看原始需求 V1.0 | [baseline-v1.0.md](docs/requirements/baseline-v1.0.md) |
-| 看多用户/权限/确认/审计的补充 | [supplement-v1.3.md](docs/requirements/supplement-v1.3.md) |
-| 看当前设计 | [docs/design/README.md](docs/design/README.md) → [design-v1.3.md](docs/design/design-v1.3.md) |
+| 看多用户/权限/确认/审计的补充 | [supplement-v1.4.md](docs/requirements/supplement-v1.4.md) |
+| 看当前设计 | [docs/design/README.md](docs/design/README.md) → [design-v1.4.md](docs/design/design-v1.4.md) |
 | 看分块任务/多人协作 | [tasks-v1.md](docs/plan/tasks-v1.md) |
 | 考古“为什么不是 Python/单库” | [reference-v1.1-python.md](docs/design/reference-v1.1-python.md) 文首 |
 | 看历史设计版本 | [docs/design/README.md](docs/design/README.md) |
 | 我要加自己方向的文档 | [docs/README.md](docs/README.md) §1.1 权限与目录边界 |
 | 看许可 | [LICENSE](LICENSE) |
 
-**读文档的顺序**：需求基线 → 需求补充 → 设计 v1.3 → 任务计划。设计与需求冲突时，先改需求，再改设计；实现不能倒逼需求。
+**读文档的顺序**：需求基线 → 需求补充 → 设计 v1.4 → 任务计划。设计与需求冲突时，先改需求，再改设计；实现不能倒逼需求。
 
 ---
 

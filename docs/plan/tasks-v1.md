@@ -1,6 +1,6 @@
 # 分块任务计划 v1 — 发票管理系统（多人协作）
 
-> **基于**：[设计文档-v1.3.md](../design/design-v1.3.md) + [需求补充-v1.3.md](../requirements/supplement-v1.3.md)。  
+> **基于**：[设计文档-v1.4.md](../design/design-v1.4.md) + [需求补充-v1.4.md](../requirements/supplement-v1.4.md)。  
 > **团队**：5 人 — BE1 / BE2 / FE1 / QA1 / FL1（2 后端、1 前端、1 测试、1 机动全栈）。  
 > **粒度**：Epic → Task → Subtask；**不估时**，只写依赖、接口、交付、验收、测试。  
 > **本步产出**：只写计划；不生成 OpenAPI/Go interface/migrations 代码。  
@@ -72,15 +72,15 @@
 | --- | --- | --- | --- | --- | --- |
 | **C0** | 契约与骨架 | BE1 | OpenAPI、Go interface、TS 类型、迁移、CI、Docker 骨架 | `api/openapi.yaml`、`contracts.go` | 无 |
 | **B1** | 认证 | BE2 | 登录/登出/改密/会话/CSRF | `AuthService` | C0 |
-| **B2** | 用户/权限/审计 | BE2 | users、5 开关、权限中间件、`cmt_log` 查询 | `UserService`、`CmtLogRepo` | C0、B1 |
+| **B2** | 用户/权限/审计 | BE2 | users、5 开关、新建/启停、权限中间件、`cmt_log` 查询 | `UserService`、`CmtLogRepo` | C0、B1 |
 | **B3** | 记录 | BE1 | 发票 CRUD/列表/详情/搜索、`id`/`code` | `RecordService`、`InvoiceRepo` | C0、B1 |
-| **B4** | 状态/完整性 | BE1 | 四类材料矩阵、三态推导、重算、缺失项 | `StatusService`、domain | C0、B3 |
+| **B4** | 状态/完整性 | BE1 | 四类材料矩阵、四态判定（含待修订）、重算、缺失项 | `StatusService`、domain | C0、B3 |
 | **B5** | 材料/存储 | BE2 | 上传/下载/删除、FileStore、校验、sha256 | `MaterialService`、`FileStore` | C0、B3、B4 |
 | **B6** | 确认/历史 | BE2 | `ac_check` 最终确认、CAS、历史/计数 | `RecordService.Confirm`、`HistoryService` | B3、B4、B5 |
 | **B7** | 导出 | FL1 | `export_tasks`、worker、ZIP、下载/清理 | `ExportService`、`ExportWorker` | B3、B4、B5 |
 | **F1** | 前端基础 | FE1 | 路由/登录态/权限菜单/API client/TS 类型/布局 | OpenAPI | C0 |
 | **F2** | 记录/材料页面 | FE1 | 列表/表单/详情/上传/缺失项 | F1 + OpenAPI | F1、B3、B5 |
-| **F3** | 确认/历史页面 | FE1 | 确认弹窗、历史三 Tab/筛选/分页 | F1 + OpenAPI | F1、B6 |
+| **F3** | 确认/历史页面 | FE1 | 确认弹窗、历史四 Tab/筛选/分页 | F1 + OpenAPI | F1、B6 |
 | **F4** | 导出/后台页面 | FL1 | 导出进度/下载、用户/权限/日志 | F1 + OpenAPI | F1、B2、B7 |
 | **T1** | 测试/集成/部署 | QA1 | 单测/契约/e2e、Docker、备份、CI | 测试夹具/脚本 | 全部 |
 
@@ -114,14 +114,14 @@ C0 ──▶ B1 ──▶ B2
 
 ### 4.1 HTTP（OpenAPI 唯一来源）
 
-按 v1.3 §8 的 21 个端点；`api/openapi.yaml` 是唯一来源。分组：
+按 v1.4 §8 的 25 个端点（含 `/api/health`）；`api/openapi.yaml` 是唯一来源。分组：
 
 - 认证：`/api/auth/login|logout|me|password`
 - 记录：`/api/records`、`/api/records/{id}`、`/api/records/counts`
 - 材料：`/api/records/{id}/materials`、`/api/materials/{mid}`、`/api/materials/{mid}/file`
-- 确认/撤回：`/api/records/{id}/confirm|withdraw`
+- 确认/撤回/提交：`/api/records/{id}/confirm|withdraw|submit`
 - 导出：`/api/exports`、`/api/exports/{id}`、`/api/exports/{id}/download`
-- 后台：`/api/admin/users`、`/api/admin/users/{id}/permissions`、`/api/admin/logs`
+- 后台：`/api/admin/users`（GET/POST）、`/api/admin/users/{id}/status`、`/api/admin/users/{id}/permissions`、`/api/admin/logs`
 - 健康：`/api/health`
 
 ### 4.2 Go service interfaces（内部边界）
@@ -147,6 +147,8 @@ type RecordService interface {
     Create(ctx context.Context, in CreateRecord) (Record, error)
     Update(ctx context.Context, id string, in UpdateRecord) (Record, error)
     Delete(ctx context.Context, id string) error
+    Withdraw(ctx context.Context, id string) (Record, error)
+    Submit(ctx context.Context, id string) (Record, error)
     Confirm(ctx context.Context, id string) (Record, error)
     Counts(ctx context.Context) (Counts, error)
 }
@@ -203,7 +205,7 @@ type ExportWorker interface { Run(ctx context.Context) }
 - **Owner**：BE1（FE1 co-review）
 - **依赖**：无
 - **接口**：`api/openapi.yaml`；生成 `internal/api/generated.go`、`web/src/types/api.d.ts`
-- **交付**：21 个端点、DTO、错误格式、Cookie/CSRF 约定；`oapi-codegen` + `openapi-typescript` 脚本；生成物提交。
+- **交付**：25 个端点（含 `/api/health`）、DTO、错误格式（RFC 7807）、分页/时间约定、Cookie/CSRF 约定；`oapi-codegen` + `openapi-typescript` 脚本；生成物提交。
 - **验收**：`openapi.yaml` 通过 lint；生成物可编译；前端能 import 类型；CI 检查生成物 diff。
 - **测试**：OpenAPI schema 校验；生成物 diff 检查。
 - **并行**：C0-T2/T3 可同时做；F1-T1 可基于骨架先起壳。
@@ -221,7 +223,7 @@ type ExportWorker interface { Run(ctx context.Context) }
 - **Owner**：BE1
 - **依赖**：C0-T2
 - **接口**：`migrations/0001_user.sql`、`0002_invoice.sql`、`0003_cmt_log.sql`；`internal/db`
-- **交付**：三库 DDL、索引、`ATTACH`、`journal_mode=DELETE`、`busy_timeout`；管理员 seed。
+- **交付**：三库 DDL、索引、`ATTACH`、`journal_mode=DELETE`、`busy_timeout`；`MaxOpenConns(1)`、`ATTACH`/PRAGMA 只设一次；`id_seq` 计数表；`inv_type CHECK 0–3`、`cmt_type 0–10`；管理员 seed。
 - **验收**：空目录启动自动建库；迁移可重复执行；三库可 `ATTACH`；`/api/health` 检查通过。
 - **测试**：迁移 up/down（或幂等）测试；三库事务 smoke test。
 - **并行**：C0-T1/T2 后立即做；B1/B2 依赖。
@@ -230,7 +232,7 @@ type ExportWorker interface { Run(ctx context.Context) }
 - **Owner**：BE1（QA1 co-owner）
 - **依赖**：C0-T1/T3
 - **接口**：`.github/workflows/ci.yml`、`automation/Dockerfile`、`docker-compose.yml`
-- **交付**：gofmt/vet/test、生成物 diff、前端 typecheck/test/build、契约测试/e2e 占位；单容器同源；健康检查。
+- **交付**：gofmt/vet/test、生成物 diff、前端 typecheck/test/build、契约测试/e2e 占位；单容器同源；health 深检查（三库 + 迁移）。
 - **验收**：PR 触发 CI；`docker compose up` 能打开登录页；`/api/health` 200。
 - **测试**：CI dry-run；容器健康检查。
 - **并行**：可与 B1 同时；W0 退出条件。
@@ -253,7 +255,7 @@ type ExportWorker interface { Run(ctx context.Context) }
 - **Owner**：BE2
 - **依赖**：C0-T2/T3
 - **接口**：`UserRepo`；`internal/core/security` 哈希
-- **交付**：`users` 读写、`pass_hash`、argon2id/bcrypt、8–64 校验。
+- **交付**：`users` 读写、`pass_hash`、argon2id（m=64MiB、t=3、p=2）、8–64 校验。
 - **验收**：正确密码通过；错误密码拒绝；密码不落日志/明文。
 - **测试**：哈希/校验表驱动；错误密码；用户不存在。
 - **并行**：B2-T1 可先用 seed 用户。
@@ -262,7 +264,7 @@ type ExportWorker interface { Run(ctx context.Context) }
 - **Owner**：BE2
 - **依赖**：B1-T1、C0-T1
 - **接口**：`AuthService`；4 个 `/api/auth/*` 端点
-- **交付**：登录成功写签名 Cookie；登出清 Cookie；`me` 返回用户+权限；改密。
+- **交付**：登录成功写签名 Cookie；登出清 Cookie；`me` 返回用户+权限；改密；双提交 Cookie + `X-CSRF-Token`；每请求校验 `status` 与 `pwd_changed_at`；登录失败写 `cmt_log(7)`。
 - **验收**：未登录 401；登录后 200；Cookie HttpOnly/SameSite=Lax；CSRF 校验。
 - **测试**：登录/登出/me/改密；错误密码；过期会话；CSRF 缺失。
 - **并行**：F1-T3 可先按 OpenAPI 写登录页。
@@ -271,7 +273,7 @@ type ExportWorker interface { Run(ctx context.Context) }
 - **Owner**：BE2（QA1 co）
 - **依赖**：B1-T2
 - **接口**：`AuthService` 契约测试
-- **交付**：表驱动测试；Cookie/CSRF 测试；与 OpenAPI 对齐。
+- **交付**：表驱动测试；Cookie/CSRF 测试；限速 5 次/分与失败 10 次锁 15 分；与 OpenAPI 对齐。
 - **验收**：CI 绿；无权限/未登录路径覆盖。
 - **测试**：见上。
 - **并行**：与 B2 并行。
@@ -286,8 +288,8 @@ type ExportWorker interface { Run(ctx context.Context) }
 - **Owner**：BE2
 - **依赖**：B1-T1、C0-T1
 - **接口**：`UserService`；`/api/admin/users*`
-- **交付**：列表/新建/禁用/改权限；仅 `ac_set`。
-- **验收**：无 `ac_set` 403；新建用户默认权限正确；禁用后不能登录。
+- **交付**：列表/新建/禁用/改权限；仅 `ac_set`；系统生成随机 10 位账号（冲突重试）；新建默认 `ac_cmt=1`、`ac_list=1`；启用/禁用写 `cmt_log(9)`、新建写 `cmt_log(10)`。
+- **验收**：无 `ac_set` 403；账号为 10 位且唯一；新建用户默认权限正确；禁用后不能登录且现有会话立即 401。
 - **测试**：权限矩阵；重复 id；不存在用户。
 - **并行**：F4-T2 可按 OpenAPI 先写页面。
 
@@ -304,8 +306,8 @@ type ExportWorker interface { Run(ctx context.Context) }
 - **Owner**：BE2
 - **依赖**：C0-T3
 - **接口**：`CmtLogRepo`；`/api/admin/logs`
-- **交付**：`Append(cmt_type,target_type,invoice_id,actor)`；按人/类型/时间筛选/分页。
-- **验收**：创建/更新/撤回/提交/确认/导出/权限变更都有记录；`target_type` 正确。
+- **交付**：`Append(cmt_type,target_type,invoice_id,actor)`；与业务写同事务；按人/类型/时间筛选/分页。
+- **验收**：创建/更新/撤回/提交/确认/导出/权限变更/删除/启用禁用/新建用户都有记录；`target_type` 正确。
 - **测试**：每种 `cmt_type` 一条；分页/筛选；索引命中（explain）。
 - **并行**：B3/B5/B6/B7 在动作完成后调用 `Append`。
 
@@ -314,7 +316,7 @@ type ExportWorker interface { Run(ctx context.Context) }
 - **依赖**：B2-T1/T2/T3
 - **接口**：同上
 - **交付**：权限矩阵 e2e、审计记录断言。
-- **验收**：AC-02/AC-03/AC-11 通过。
+- **验收**：AC-02/AC-03/AC-11/AC-18 通过。
 - **测试**：见上。
 - **并行**：与 B3 并行。
 
@@ -328,7 +330,7 @@ type ExportWorker interface { Run(ctx context.Context) }
 - **Owner**：BE1
 - **依赖**：C0-T2/T3
 - **接口**：`InvoiceRepo`；`internal/platform/id`
-- **交付**：`invoices` 读写；`id = YYYYMMDD + 4 位当日序号`；并发安全；`code` 非唯一索引。
+- **交付**：`invoices` 读写；`id = YYYYMMDD + 4 位当日序号`；同事务 `id_seq` 取号，9999 用尽报错；并发安全；`code` 非唯一索引。
 - **验收**：ID 唯一、可排序；同日并发不撞；`code` 重复允许。
 - **测试**：并发 ID 生成；重复 `id`；`code` 重复。
 - **并行**：B4/B5 依赖此 repo 接口。
@@ -346,7 +348,7 @@ type ExportWorker interface { Run(ctx context.Context) }
 - **Owner**：BE1
 - **依赖**：B3-T2
 - **接口**：`schemas` 校验 + `domain` 规则
-- **交付**：金额 >0、两位小数；日期合法；`code` 可空/可重复；`id` 服务端生成。
+- **交付**：金额 >0、两位小数；日期合法；`code` 可空/可重复；`id` 服务端生成；`seller`/`buyer` ≤200、`tip` ≤500、`code` ≤32。
 - **验收**：非法金额/日期返回 400；小数超过两位拒绝；`id` 不接受客户端传入。
 - **测试**：表驱动边界（0、负数、1.234、闰年、空 code）。
 - **并行**：B4 使用同一校验结果。
@@ -379,7 +381,7 @@ type ExportWorker interface { Run(ctx context.Context) }
 - **Owner**：BE1
 - **依赖**：B4-T1、B3-T1
 - **接口**：`StatusService.Recalc/Issues`
-- **交付**：`inv_type` 0/1/2 推导；已报销终态；缺失项列表；重算幂等。
+- **交付**：`inv_type` 0/1/2 推导 + 3 待修订（跳过判定）；已报销终态；缺失项列表；重算幂等。
 - **验收**：材料齐全→已处理；删必需材料→未处理；已报销不重算回退。
 - **测试**：状态机表驱动；幂等；并发重算。
 - **并行**：B5/B6 调用 Recalc。
@@ -388,7 +390,7 @@ type ExportWorker interface { Run(ctx context.Context) }
 - **Owner**：BE1（QA1 co）
 - **依赖**：B4-T2、B5-T2
 - **接口**：`StatusService`
-- **交付**：新建/上传/删除/改类型/详情纠正触发重算；事务内更新 `update_time`。
+- **交付**：新建/上传/删除/改类型/详情纠正/撤回/提交触发重算；事务内更新 `update_time`。
 - **验收**：AC-07 通过；材料失败不改变状态。
 - **测试**：触发点 e2e；并发删除/重算。
 - **并行**：与 B5 并行。
@@ -403,7 +405,7 @@ type ExportWorker interface { Run(ctx context.Context) }
 - **Owner**：BE2
 - **依赖**：C0-T2
 - **接口**：`FileStore`
-- **交付**：`data/files/{invoice_id}/{uuid}.{ext}`；路径 `resolve()` 必须在根内；临时文件 + 原子 rename。
+- **交付**：`data/files/{invoice_id}/{uuid}.{ext}`；uuid = `material.id`（32 位 hex）；`path` 相对 `FILES_DIR`；路径 `resolve()` 必须在根内；临时文件 + 原子 rename。
 - **验收**：正常读写；路径穿越拒绝；同名不覆盖；失败清理临时文件。
 - **测试**：路径穿越、权限、原子性、短写。
 - **并行**：B5-T2/T3 依赖。
@@ -421,7 +423,7 @@ type ExportWorker interface { Run(ctx context.Context) }
 - **Owner**：BE2
 - **依赖**：B5-T2
 - **接口**：`MaterialService.Open/Delete`；`GET /api/materials/{mid}/file`
-- **交付**：鉴权下载；软删除；删最后一份必需材料→未处理；孤儿文件清理命令。
+- **交付**：鉴权下载；软删除；删最后一份必需材料→未处理；删除时文件保留，由清理命令统一删。
 - **验收**：无权限 403；文件缺失 404；删材料后状态正确。
 - **测试**：下载权限；删除最后材料；孤儿清理。
 - **并行**：B6 确认前调用 `Open` 校验。
@@ -445,7 +447,7 @@ type ExportWorker interface { Run(ctx context.Context) }
 - **Owner**：BE2
 - **依赖**：B3-T2、B4-T2、B5-T3
 - **接口**：`RecordService.Confirm`；`POST /api/records/{id}/confirm`
-- **交付**：`ac_check`；实际校验材料；`UPDATE ... WHERE id=? AND inv_type=1`；写 `finish_date`；`cmt_log(4,0,id)`。
+- **交付**：`ac_check`；实际校验材料；`UPDATE ... WHERE id=? AND inv_type=1`；待修订不可确认（409）；写 `finish_date`；`cmt_log(4,0,id)`。
 - **验收**：未处理 409/400；无 `ac_check` 403；并发只成功一次；重复确认不改首次时间。
 - **测试**：确认矩阵；并发；提交者无 `ac_check`。
 - **并行**：F3-T1 可先写弹窗。
@@ -454,7 +456,7 @@ type ExportWorker interface { Run(ctx context.Context) }
 - **Owner**：BE2
 - **依赖**：B3-T1、B2-T2
 - **接口**：`HistoryService`；`GET /api/records`、`/api/records/counts`
-- **交付**：按状态/日期/金额/类型筛选；分页；`ac_list` 只看自己；`ac_check`/`ac_set` 全部；计数同口径。
+- **交付**：按状态（0/1/2/3）/日期/金额/类型/关键词（`q`）/排序（`sort`）筛选；分页；可见范围 `ac_check`/`ac_set` 全部、`ac_list`/`ac_cmt` 自己、皆无 403；计数同口径（`pending_revision` 单列）。
 - **验收**：AC-03 通过；列表与导出范围同口径。
 - **测试**：权限过滤；分页；计数。
 - **并行**：F3-T2 可先写页面。
@@ -478,7 +480,7 @@ type ExportWorker interface { Run(ctx context.Context) }
 - **Owner**：FL1
 - **依赖**：B3-T1、B4-T2
 - **接口**：`ExportRepo`、`ExportService.Create/Get`
-- **交付**：任务创建；快照 `record_ids`；同类别 pending/running 409；`created_by`。
+- **交付**：任务创建；快照 `record_ids`（排除待修订）；`category` 0/1/2；同类别 pending/running 409；`created_by`。
 - **验收**：无记录 422；重复任务 409；任务状态正确。
 - **测试**：重复/空类别/权限。
 - **并行**：F4-T1 可先写导出页。
@@ -487,7 +489,7 @@ type ExportWorker interface { Run(ctx context.Context) }
 - **Owner**：FL1
 - **依赖**：B7-T1、B5-T3
 - **接口**：`ExportWorker`、`domain/zip_layout`
-- **交付**：worker 状态机；逐文件 ZIP；三类布局；`.part` 原子改名；失败写 error。
+- **交付**：worker 状态机；逐文件 ZIP；三类布局（`category` 0/1/2）；`.part` 原子改名；失败写 error。
 - **验收**：AC-10 通过；不完整包不标成功；导出中状态变化不影响本次归类。
 - **测试**：三类 ZIP 内容；材料缺失；大文件流式。
 - **并行**：与 F4-T1 并行。
@@ -496,7 +498,7 @@ type ExportWorker interface { Run(ctx context.Context) }
 - **Owner**：FL1
 - **依赖**：B7-T2
 - **接口**：`ExportService.Open`；`GET /api/exports/{id}/download`
-- **交付**：鉴权下载；启动把残留 pending/running → failed；清理 `.part`。
+- **交付**：鉴权下载（仅创建者）；启动把残留 pending/running → failed；清理 `.part`；ZIP 保留 7 天。
 - **验收**：下载权限；重启后任务状态明确；临时包清理。
 - **测试**：重启恢复；下载 404/403。
 - **并行**：与 T1-T3 联动。
@@ -549,11 +551,11 @@ type ExportWorker interface { Run(ctx context.Context) }
 
 **目标**：列表、表单、详情、材料上传/下载、缺失项。
 
-#### F2-T1 列表/三 Tab/计数
+#### F2-T1 列表/四 Tab/计数
 - **Owner**：FE1
 - **依赖**：F1-T3、B3-T2
 - **接口**：`/api/records`、`/api/records/counts`
-- **交付**：未处理/已处理/已报销三 Tab；计数；筛选/分页；状态标签。
+- **交付**：未处理/已处理/已报销/待修订四 Tab；计数（含 `pending_revision`）；筛选/分页；状态标签。
 - **验收**：切换 Tab 数据正确；计数与列表一致；空态。
 - **测试**：列表渲染；筛选；分页。
 - **并行**：W2。
@@ -580,13 +582,13 @@ type ExportWorker interface { Run(ctx context.Context) }
 
 ### F3 确认/历史页面 — FE1
 
-**目标**：`ac_check` 确认弹窗；历史三 Tab/筛选/分页。
+**目标**：`ac_check` 确认弹窗；历史四 Tab/筛选/分页。
 
 #### F3-T1 确认弹窗 + 历史页
 - **Owner**：FE1
 - **依赖**：F1-T3、B6-T1/T2
 - **接口**：`/api/records/{id}/confirm`、`/api/records`
-- **交付**：确认弹窗（发票 id/金额）；仅 `ac_check` 显示；历史页三 Tab/筛选/分页。
+- **交付**：确认弹窗（发票 id/金额）；仅 `ac_check` 显示；历史页四 Tab/筛选/分页。
 - **验收**：无 `ac_check` 不显示/不能调；确认后移入已报销；历史范围正确。
 - **测试**：确认流程；历史筛选；权限。
 - **并行**：W3。
@@ -662,7 +664,7 @@ type ExportWorker interface { Run(ctx context.Context) }
 - **依赖**：W2/W3 模块
 - **接口**：Playwright + 真实 Go 进程
 - **交付**：登录→新建→上传四类→已处理→确认→历史→导出；权限矩阵；并发确认/删材料。
-- **验收**：AC-01–AC-13 主路径；重启/重建持久化。
+- **验收**：AC-01–AC-20 主路径；重启/重建持久化。
 - **测试**：见上。
 - **并行**：W3/W4。
 
@@ -670,7 +672,7 @@ type ExportWorker interface { Run(ctx context.Context) }
 - **Owner**：QA1
 - **依赖**：C0-T4、T1-T3
 - **接口**：`automation/Dockerfile`、`docker-compose.yml`、`scripts/backup.ps1|restore.ps1`
-- **交付**：单容器镜像；卷映射；健康检查；备份/恢复；runbook。
+- **交付**：单容器镜像；卷映射；health 深检查；备份/恢复（SIGTERM 优雅停写）；runbook。
 - **验收**：干净环境 `docker compose up`；重启/重建/备份恢复后数据完整。
 - **测试**：部署演练；恢复后抽样。
 - **并行**：W4。
@@ -700,8 +702,8 @@ type ExportWorker interface { Run(ctx context.Context) }
 ## 7. 需求补充与设计链接
 
 - 需求基线：[baseline-v1.0.md](../requirements/baseline-v1.0.md)
-- 需求补充：[supplement-v1.3.md](../requirements/supplement-v1.3.md)
-- 设计：[设计文档-v1.3.md](../design/design-v1.3.md)
+- 需求补充：[supplement-v1.4.md](../requirements/supplement-v1.4.md)
+- 设计：[设计文档-v1.4.md](../design/design-v1.4.md)
 
 **验收优先级**：需求补充 > 基线；设计不替代需求。
 

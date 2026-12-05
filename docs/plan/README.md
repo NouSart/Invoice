@@ -18,15 +18,15 @@
 
 计划基于：
 
-- [../design/design-v1.3.md](../design/design-v1.3.md) — 当前设计；
-- [../requirements/supplement-v1.3.md](../requirements/supplement-v1.3.md) — 需求补充；
+- [../design/design-v1.4.md](../design/design-v1.4.md) — 当前设计；
+- [../requirements/supplement-v1.4.md](../requirements/supplement-v1.4.md) — 需求补充；
 - [../requirements/baseline-v1.0.md](../requirements/baseline-v1.0.md) — 需求基线。
 
 ---
 
 ## 2. 怎么用
 
-1. 先读设计 v1.3 的“接口边界”和“决策档案”，再读 `tasks-v1.md`。
+1. 先读设计 v1.4 的“接口边界”和“决策档案”，再读 `tasks-v1.md`。
 2. 按波次找 Task：W0 契约/骨架 → W1 认证/用户 → W2 记录/材料 → W3 确认/导出 → W4 后台/验收。
 3. 每个 Task 看五件事：**Owner / 依赖 / 接口 / 交付 / 验收+测试**。
 4. 开工前确认接口：若 Task 要改 OpenAPI/Go interface/migrations，先提“契约 PR”，再提实现 PR。

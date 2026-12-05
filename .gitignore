@@ -1,0 +1,39 @@
+# 运行数据（本地/容器生成，不入库）
+/data/
+
+# 环境与密钥
+.env
+.env.*
+!.env.example
+
+# Go 构建产物
+/src/server/server
+/src/server/server.exe
+*.exe
+*.test
+*.out
+coverage.out
+
+# 前端依赖与构建
+node_modules/
+/src/web/dist/
+.vite/
+*.tsbuildinfo
+npm-debug.log*
+pnpm-debug.log*
+
+# 测试产物
+testing/e2e/test-results/
+testing/e2e/playwright-report/
+
+# 编辑器 / 系统
+.idea/
+.vscode/
+.DS_Store
+Thumbs.db
+
+# 临时文件
+*.tmp
+*.part
+*.swp
+*~
