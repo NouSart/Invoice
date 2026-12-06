@@ -1,0 +1,616 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>团队发票报销工作台 v2.0</title>
+  <style>
+    :root {
+      --bg: #f5f7fa; --card: #ffffff; --border: #e4e7ed; --primary: #2563eb;
+      --primary-hover: #1d4ed8; --success: #16a34a; --warn: #d97706; --danger: #dc2626;
+      --text: #1f2937; --muted: #6b7280;
+    }
+    * { box-sizing: border-box; }
+    body { margin: 0; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", "Microsoft YaHei", sans-serif; background: var(--bg); color: var(--text); }
+    header { background: #1e293b; color: #fff; padding: 12px 24px; display: flex; justify-content: space-between; align-items: center; }
+    header h1 { margin: 0; font-size: 18px; font-weight: 600; }
+    .container { max-width: 1200px; margin: 20px auto; padding: 0 16px; }
+    .card { background: var(--card); border: 1px solid var(--border); border-radius: 8px; padding: 18px; margin-bottom: 16px; box-shadow: 0 1px 2px rgba(0,0,0,.04); }
+    .row { display: flex; gap: 12px; flex-wrap: wrap; align-items: center; }
+    .between { justify-content: space-between; }
+    .btn { padding: 7px 14px; border-radius: 6px; border: 1px solid var(--border); background: #fff; cursor: pointer; font-size: 13px; font-weight: 500; }
+    .btn:hover { background: #f9fafb; }
+    .btn-primary { background: var(--primary); color: #fff; border-color: var(--primary); }
+    .btn-primary:hover { background: var(--primary-hover); }
+    .btn-success { background: var(--success); color: #fff; border-color: var(--success); }
+    .btn-warn { background: var(--warn); color: #fff; border-color: var(--warn); }
+    .btn-danger { background: var(--danger); color: #fff; border-color: var(--danger); }
+    .btn:disabled { opacity: .5; cursor: not-allowed; }
+    input, select, textarea { padding: 7px 10px; border: 1px solid var(--border); border-radius: 6px; font-size: 13px; }
+    .tabs { display: flex; gap: 8px; border-bottom: 1px solid var(--border); padding-bottom: 10px; margin-bottom: 14px; }
+    .tab { padding: 6px 14px; border-radius: 6px; cursor: pointer; font-size: 13px; background: #f3f4f6; }
+    .tab.active { background: var(--primary); color: #fff; }
+    table { width: 100%; border-collapse: collapse; font-size: 13px; }
+    th, td { text-align: left; padding: 10px 8px; border-bottom: 1px solid var(--border); }
+    th { color: var(--muted); font-weight: 600; background: #f9fafb; }
+    .badge { display: inline-block; padding: 2px 8px; border-radius: 12px; font-size: 12px; font-weight: 500; }
+    .b-0 { background: #fef3c7; color: #92400e; }
+    .b-1 { background: #dbeafe; color: #1e40af; }
+    .b-2 { background: #dcfce7; color: #166534; }
+    .b-3 { background: #fee2e2; color: #991b1b; }
+    .modal-mask { position: fixed; inset: 0; background: rgba(0,0,0,.45); display: none; align-items: center; justify-content: center; z-index: 50; }
+    .modal-mask.open { display: flex; }
+    .modal { background: #fff; border-radius: 10px; width: 760px; max-width: 95vw; max-height: 90vh; overflow-y: auto; padding: 22px; }
+    .grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+    .field label { display: block; font-size: 12px; color: var(--muted); margin-bottom: 4px; }
+    .field input, .field textarea { width: 100%; }
+    .mat-box { border: 1px dashed #cbd5e1; border-radius: 8px; padding: 12px; margin-bottom: 10px; background: #f8fafc; }
+    .mat-item { display: flex; justify-content: space-between; align-items: center; padding: 4px 0; font-size: 13px; }
+    .muted { color: var(--muted); font-size: 12px; }
+    .toast { position: fixed; right: 20px; bottom: 20px; background: #111827; color: #fff; padding: 10px 16px; border-radius: 8px; font-size: 13px; display: none; z-index: 100; }
+  </style>
+</head>
+<body>
+<header>
+  <h1>团队发票报销工作台 v2.0</h1>
+  <div id="userBar" class="row" style="display:none;">
+    <span id="userInfo" style="font-size:13px;"></span>
+    <button class="btn" id="btnNavInvoices" onclick="switchView('invoices')">发票台账</button>
+    <button class="btn" id="btnNavAdmin" onclick="switchView('admin')" style="display:none;">后台管理</button>
+    <button class="btn" onclick="logout()">退出</button>
+  </div>
+</header>
+
+<div class="container">
+  <!-- Login -->
+  <div id="loginView" class="card" style="max-width:400px;margin:60px auto;">
+    <h2 style="margin-top:0;">登录</h2>
+    <div class="field" style="margin-bottom:10px;">
+      <label>用户 ID</label>
+      <input id="loginId" value="admin" />
+    </div>
+    <div class="field" style="margin-bottom:14px;">
+      <label>密码（默认 admin123）</label>
+      <input id="loginPass" type="password" value="admin123" />
+    </div>
+    <button class="btn btn-primary" style="width:100%;" onclick="login()">登录</button>
+  </div>
+
+  <!-- Invoices View -->
+  <div id="invoicesView" style="display:none;">
+    <div class="card">
+      <div class="row between" style="margin-bottom:12px;">
+        <div class="row">
+          <input id="searchQ" placeholder="搜索 发票号码 / 销售方 / ID" style="width:260px;" onkeydown="if(event.key==='Enter')loadInvoices()" />
+          <button class="btn" onclick="loadInvoices()">查询</button>
+        </div>
+        <div class="row">
+          <button class="btn btn-primary" id="btnNewInv" onclick="openCreateModal()">+ 新建报销（自动解析发票）</button>
+          <button class="btn btn-success" id="btnBatchExport" onclick="batchExport()">按当前状态导出 ZIP</button>
+        </div>
+      </div>
+
+      <div class="tabs">
+        <div class="tab active" data-type="0" onclick="selectTab(0)">未处理 (<span id="cnt0">0</span>)</div>
+        <div class="tab" data-type="1" onclick="selectTab(1)">已处理 (<span id="cnt1">0</span>)</div>
+        <div class="tab" data-type="2" onclick="selectTab(2)">已报销 (<span id="cnt2">0</span>)</div>
+        <div class="tab" data-type="3" onclick="selectTab(3)">待修订 (<span id="cnt3">0</span>)</div>
+      </div>
+
+      <table>
+        <thead>
+          <tr>
+            <th>系统ID</th><th>票面发票号码</th><th>开票日期</th><th>销售方</th><th>金额(元)</th>
+            <th>四件套进度</th><th>提交人</th><th>状态</th><th>操作</th>
+          </tr>
+        </thead>
+        <tbody id="invTbody"></tbody>
+      </table>
+    </div>
+  </div>
+
+  <!-- Admin View -->
+  <div id="adminView" style="display:none;">
+    <div class="card">
+      <div class="row between" style="margin-bottom:12px;">
+        <h3 style="margin:0;">用户与权限开关管理</h3>
+        <button class="btn btn-primary" onclick="openCreateUserModal()">+ 新建用户</button>
+      </div>
+      <table>
+        <thead>
+          <tr><th>ID</th><th>姓名</th><th>状态</th><th>ac_cmt</th><th>ac_check</th><th>ac_export</th><th>ac_set</th><th>ac_list</th><th>操作</th></tr>
+        </thead>
+        <tbody id="usersTbody"></tbody>
+      </table>
+    </div>
+    <div class="card">
+      <h3 style="margin-top:0;">操作审计日志（最近 200 条）</h3>
+      <table>
+        <thead><tr><th>时间</th><th>操作人</th><th>动作</th><th>目标类型</th><th>目标ID</th><th>详情</th></tr></thead>
+        <tbody id="logsTbody"></tbody>
+      </table>
+    </div>
+  </div>
+</div>
+
+<!-- Create Invoice Modal -->
+<div id="createModal" class="modal-mask">
+  <div class="modal">
+    <div class="row between" style="margin-bottom:12px;">
+      <h3 style="margin:0;">新建报销（支持 PDF 发票自动解析）</h3>
+      <button class="btn" onclick="closeModal('createModal')">关闭</button>
+    </div>
+    <div class="mat-box">
+      <div class="row between">
+        <div><strong>第 1 步：选择发票文件（PDF 自动识别要素）</strong></div>
+        <input type="file" id="newInvFile" accept=".pdf,.png,.jpg,.jpeg,.ofd" onchange="onSelectNewInvoiceFile()" />
+      </div>
+      <div class="muted" id="parseStatus" style="margin-top:6px;">选择 PDF 后自动解析 20 位发票号码、日期、金额与销售方。</div>
+    </div>
+    <div class="grid-2" style="margin-bottom:12px;">
+      <div class="field"><label>票面发票号码（20位数电票或8位传统票）*</label><input id="fInvNo" /></div>
+      <div class="field"><label>发票代码（数电票留空）</label><input id="fCode" /></div>
+      <div class="field"><label>开票日期（YYYYMMDD）*</label><input id="fDate" /></div>
+      <div class="field"><label>价税合计（分，如 5880 代表 ¥58.80）*</label><input id="fAmount" type="number" /></div>
+      <div class="field"><label>销售方名称 *</label><input id="fSeller" /></div>
+      <div class="field"><label>购买方名称</label><input id="fBuyer" /></div>
+      <div class="field"><label>校验码/不含税金额（传统票查验用）</label><input id="fCheckCode" /></div>
+      <div class="field"><label>备注</label><input id="fTip" /></div>
+    </div>
+    <div class="mat-box">
+      <div class="row between">
+        <div><strong>第 2 步：同时上传购买/支付记录截图（可选，也可创建后再传）</strong></div>
+        <input type="file" id="newPayFiles" multiple accept=".pdf,.png,.jpg,.jpeg" />
+      </div>
+    </div>
+    <div class="row" style="justify-content:flex-end;">
+      <button class="btn btn-primary" onclick="submitCreateInvoice()">创建报销记录</button>
+    </div>
+  </div>
+</div>
+
+<!-- Detail Modal -->
+<div id="detailModal" class="modal-mask">
+  <div class="modal">
+    <div class="row between" style="margin-bottom:10px;">
+      <h3 style="margin:0;" id="detailTitle">报销详情</h3>
+      <button class="btn" onclick="closeModal('detailModal')">关闭</button>
+    </div>
+    <div id="detailMeta" class="muted" style="margin-bottom:10px;"></div>
+    <div id="detailRejectBanner" style="display:none;background:#fee2e2;color:#991b1b;padding:8px 12px;border-radius:6px;margin-bottom:10px;font-size:13px;"></div>
+
+    <div class="mat-box">
+      <div class="row between">
+        <strong>1. 发票原件</strong>
+        <input type="file" onchange="uploadMat(event, 'invoice')" />
+      </div>
+      <div id="mat_invoice"></div>
+    </div>
+
+    <div class="mat-box">
+      <div class="row between">
+        <strong>2. 购买 / 支付记录</strong>
+        <input type="file" multiple onchange="uploadMat(event, 'payment')" />
+      </div>
+      <div id="mat_payment"></div>
+    </div>
+
+    <div class="mat-box">
+      <div class="row between">
+        <strong>3. 国税查验标准截图</strong>
+        <div class="row">
+          <button class="btn btn-primary" id="btnBrowserVerify" onclick="runBrowserVerify()">打开国税查验（自动填表+截标准图）</button>
+          <input type="file" onchange="uploadMat(event, 'check')" />
+        </div>
+      </div>
+      <div class="muted" style="margin-top:4px;">点击“打开国税查验”后会自动弹出 Edge 窗口填好发票要素，您只需输入一次验证码并点击查验，系统将自动截取干净的发票详情图并合成第 4 份 PDF。</div>
+      <div id="mat_check"></div>
+    </div>
+
+    <div class="mat-box" style="background:#eff6ff;border-color:#93c5fd;">
+      <div class="row between">
+        <strong>4. 自动合成标准双页 PDF（第1页发票 + 第2页左查验右购买记录）</strong>
+        <button class="btn" onclick="recomposePdf()">重新合成 PDF</button>
+      </div>
+      <div id="mat_merged_pdf"></div>
+    </div>
+
+    <div class="mat-box">
+      <div class="row between">
+        <strong>5. 使用记录（可选附件）</strong>
+        <input type="file" onchange="uploadMat(event, 'usage')" />
+      </div>
+      <div id="mat_usage"></div>
+    </div>
+
+    <div id="detailActions" class="row between" style="margin-top:14px;"></div>
+  </div>
+</div>
+
+<!-- Create User Modal -->
+<div id="createUserModal" class="modal-mask">
+  <div class="modal" style="width:460px;">
+    <h3 style="margin-top:0;">新建用户</h3>
+    <div class="field" style="margin-bottom:8px;"><label>用户 ID</label><input id="uId" /></div>
+    <div class="field" style="margin-bottom:8px;"><label>姓名</label><input id="uName" /></div>
+    <div class="field" style="margin-bottom:8px;"><label>初始密码</label><input id="uPass" type="password" /></div>
+    <div class="row" style="margin:10px 0;">
+      <label><input type="checkbox" id="uCmt" checked /> ac_cmt</label>
+      <label><input type="checkbox" id="uCheck" /> ac_check</label>
+      <label><input type="checkbox" id="uExport" /> ac_export</label>
+      <label><input type="checkbox" id="uSet" /> ac_set</label>
+      <label><input type="checkbox" id="uList" checked /> ac_list</label>
+    </div>
+    <div class="row" style="justify-content:flex-end;">
+      <button class="btn" onclick="closeModal('createUserModal')">取消</button>
+      <button class="btn btn-primary" onclick="submitCreateUser()">创建</button>
+    </div>
+  </div>
+</div>
+
+<div id="toast" class="toast"></div>
+
+<script>
+const STATUS_MAP = { 0: '未处理', 1: '已处理', 2: '已报销', 3: '待修订' };
+let currentUser = null;
+let currentTab = 0;
+let currentInvId = null;
+
+function toast(msg) {
+  const el = document.getElementById('toast');
+  el.textContent = msg;
+  el.style.display = 'block';
+  setTimeout(() => el.style.display = 'none', 3200);
+}
+
+async function api(url, opts = {}) {
+  const res = await fetch(url, opts);
+  if (!res.ok) {
+    let detail = '请求失败';
+    try { const j = await res.json(); detail = j.detail || detail; } catch {}
+    throw new Error(detail);
+  }
+  const ct = res.headers.get('content-type') || '';
+  return ct.includes('application/json') ? res.json() : res;
+}
+
+async function init() {
+  try {
+    const data = await api('/api/auth/me');
+    onLoggedIn(data.user);
+  } catch {
+    document.getElementById('loginView').style.display = 'block';
+  }
+}
+
+async function login() {
+  try {
+    const data = await api('/api/auth/login', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ id: loginId.value, password: loginPass.value })
+    });
+    onLoggedIn(data.user);
+  } catch (e) { toast(e.message); }
+}
+
+async function logout() {
+  await api('/api/auth/logout', { method: 'POST' });
+  location.reload();
+}
+
+function onLoggedIn(user) {
+  currentUser = user;
+  document.getElementById('loginView').style.display = 'none';
+  document.getElementById('userBar').style.display = 'flex';
+  document.getElementById('userInfo').textContent = `${user.name || user.id} (${user.id})`;
+  document.getElementById('btnNavAdmin').style.display = user.ac_set ? 'inline-block' : 'none';
+  document.getElementById('btnNewInv').style.display = user.ac_cmt ? 'inline-block' : 'none';
+  document.getElementById('btnBatchExport').style.display = user.ac_export ? 'inline-block' : 'none';
+  switchView('invoices');
+}
+
+function switchView(v) {
+  document.getElementById('invoicesView').style.display = v === 'invoices' ? 'block' : 'none';
+  document.getElementById('adminView').style.display = v === 'admin' ? 'block' : 'none';
+  if (v === 'invoices') loadInvoices();
+  if (v === 'admin') loadAdmin();
+}
+
+function selectTab(t) {
+  currentTab = t;
+  document.querySelectorAll('.tab').forEach(el => el.classList.toggle('active', Number(el.dataset.type) === t));
+  loadInvoices();
+}
+
+async function loadInvoices() {
+  try {
+    const q = encodeURIComponent(document.getElementById('searchQ').value || '');
+    const data = await api(`/api/invoices?inv_type=${currentTab}&q=${q}`);
+    for (let i = 0; i <= 3; i++) document.getElementById('cnt' + i).textContent = data.tab_counts[i] || 0;
+    const tbody = document.getElementById('invTbody');
+    tbody.innerHTML = data.items.map(it => {
+      const c = it.counts;
+      const prog = `票:${c.invoice} 购:${c.payment} 验:${c.check} PDF:${c.merged_pdf}`;
+      return `<tr>
+        <td>${it.id}</td>
+        <td>${it.invoice_no || '-'}</td>
+        <td>${it.date || '-'}</td>
+        <td>${it.seller || '-'}</td>
+        <td>¥${(it.amount / 100).toFixed(2)}</td>
+        <td><span class="muted">${prog}</span></td>
+        <td>${it.owner_name || it.owner_id}</td>
+        <td><span class="badge b-${it.inv_type}">${STATUS_MAP[it.inv_type]}</span></td>
+        <td>
+          <button class="btn" onclick="openDetail('${it.id}')">详情 / 处理</button>
+          ${currentUser.ac_export ? `<button class="btn" onclick="window.open('/api/invoices/${it.id}/export-zip')">四件套ZIP</button>` : ''}
+        </td>
+      </tr>`;
+    }).join('') || '<tr><td colspan="9" class="muted" style="text-align:center;">暂无记录</td></tr>';
+  } catch (e) { toast(e.message); }
+}
+
+function openCreateModal() {
+  ['fInvNo','fCode','fDate','fAmount','fSeller','fBuyer','fCheckCode','fTip'].forEach(id => document.getElementById(id).value = '');
+  document.getElementById('newInvFile').value = '';
+  document.getElementById('newPayFiles').value = '';
+  document.getElementById('parseStatus').textContent = '选择 PDF 后自动解析 20 位发票号码、日期、金额与销售方。';
+  document.getElementById('createModal').classList.add('open');
+}
+
+function closeModal(id) { document.getElementById(id).classList.remove('open'); }
+
+async function onSelectNewInvoiceFile() {
+  const file = document.getElementById('newInvFile').files[0];
+  if (!file) return;
+  const fd = new FormData();
+  fd.append('file', file);
+  try {
+    document.getElementById('parseStatus').textContent = '正在解析发票...';
+    const { parsed } = await api('/api/invoices/parse', { method: 'POST', body: fd });
+    document.getElementById('fInvNo').value = parsed.invoice_no || '';
+    document.getElementById('fCode').value = parsed.code || '';
+    document.getElementById('fDate').value = parsed.date || '';
+    document.getElementById('fAmount').value = parsed.amount_cents || 0;
+    document.getElementById('fSeller').value = parsed.seller || '';
+    document.getElementById('fBuyer').value = parsed.buyer || '';
+    document.getElementById('fCheckCode').value = parsed.check_code || parsed.amount_excl_tax || '';
+    document.getElementById('parseStatus').textContent = parsed.invoice_no ? `解析成功：${parsed.invoice_no}` : '未能自动识别全部字段，请手动补充。';
+  } catch (e) {
+    document.getElementById('parseStatus').textContent = '解析失败：' + e.message;
+  }
+}
+
+async function submitCreateInvoice() {
+  try {
+    const payload = {
+      invoice_no: fInvNo.value, code: fCode.value, date: fDate.value,
+      amount: Number(fAmount.value || 0), seller: fSeller.value,
+      buyer: fBuyer.value, check_code: fCheckCode.value, tip: fTip.value,
+    };
+    const res = await api('/api/invoices', {
+      method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(payload)
+    });
+    const invId = res.id;
+    const invFile = document.getElementById('newInvFile').files[0];
+    if (invFile) {
+      const fd = new FormData(); fd.append('material_type', 'invoice'); fd.append('file', invFile);
+      await api(`/api/invoices/${invId}/materials`, { method: 'POST', body: fd });
+    }
+    for (const pf of document.getElementById('newPayFiles').files) {
+      const fd = new FormData(); fd.append('material_type', 'payment'); fd.append('file', pf);
+      await api(`/api/invoices/${invId}/materials`, { method: 'POST', body: fd });
+    }
+    closeModal('createModal');
+    toast('报销记录已创建');
+    loadInvoices();
+    openDetail(invId);
+  } catch (e) { toast(e.message); }
+}
+
+async function openDetail(invId) {
+  currentInvId = invId;
+  try {
+    const { invoice: inv, materials: mats } = await api(`/api/invoices/${invId}`);
+    document.getElementById('detailTitle').textContent = `报销详情 ${inv.id}（${STATUS_MAP[inv.inv_type]}）`;
+    document.getElementById('detailMeta').textContent =
+      `发票号码: ${inv.invoice_no || '-'} | 开票日期: ${inv.date || '-'} | 销售方: ${inv.seller || '-'} | 金额: ¥${(inv.amount/100).toFixed(2)}`;
+
+    const rb = document.getElementById('detailRejectBanner');
+    if (inv.reject_reason) {
+      rb.style.display = 'block';
+      rb.textContent = '退回原因：' + inv.reject_reason;
+    } else {
+      rb.style.display = 'none';
+    }
+
+    const canEdit = inv.inv_type !== 2 && (inv.owner_id === currentUser.id || currentUser.ac_set);
+    for (const t of ['invoice', 'payment', 'check', 'merged_pdf', 'usage']) {
+      document.getElementById('mat_' + t).innerHTML = (mats[t] || []).map(m => `
+        <div class="mat-item">
+          <span>${m.filename} (${(m.size/1024).toFixed(1)} KB)</span>
+          <div class="row">
+            <a class="btn" href="/api/materials/${m.id}/download" target="_blank">下载/预览</a>
+            ${canEdit && t !== 'merged_pdf' ? `<button class="btn btn-danger" onclick="delMat('${m.id}')">删除</button>` : ''}
+          </div>
+        </div>
+      `).join('') || '<div class="muted">暂无文件</div>';
+    }
+
+    const act = document.getElementById('detailActions');
+    let leftBtns = '';
+    if (currentUser.ac_export) {
+      leftBtns += `<button class="btn btn-success" onclick="window.open('/api/invoices/${inv.id}/export-zip')">下载四件套 ZIP</button> `;
+    }
+    let rightBtns = '';
+    if (inv.owner_id === currentUser.id && (inv.inv_type === 0 || inv.inv_type === 1)) {
+      rightBtns += `<button class="btn" onclick="doAction('withdraw')">撤回修改</button> `;
+    }
+    if (inv.owner_id === currentUser.id && inv.inv_type === 3) {
+      rightBtns += `<button class="btn btn-primary" onclick="doAction('submit')">重新提交</button> `;
+    }
+    if (currentUser.ac_check && inv.inv_type === 1) {
+      rightBtns += `<button class="btn btn-warn" onclick="doReject()">退回修订</button> `;
+      rightBtns += `<button class="btn btn-success" onclick="doAction('confirm')">最终确认已报销</button> `;
+    }
+    if (canEdit) {
+      rightBtns += `<button class="btn btn-danger" onclick="delInvoice()">删除记录</button>`;
+    }
+    act.innerHTML = `<div>${leftBtns}</div><div class="row">${rightBtns}</div>`;
+    document.getElementById('detailModal').classList.add('open');
+  } catch (e) { toast(e.message); }
+}
+
+async function uploadMat(ev, type) {
+  for (const f of ev.target.files) {
+    const fd = new FormData();
+    fd.append('material_type', type);
+    fd.append('file', f);
+    try {
+      await api(`/api/invoices/${currentInvId}/materials`, { method: 'POST', body: fd });
+      toast('上传成功');
+    } catch (e) { toast(e.message); }
+  }
+  ev.target.value = '';
+  openDetail(currentInvId);
+  loadInvoices();
+}
+
+async function delMat(matId) {
+  try {
+    await api(`/api/materials/${matId}`, { method: 'DELETE' });
+    openDetail(currentInvId);
+    loadInvoices();
+  } catch (e) { toast(e.message); }
+}
+
+async function runBrowserVerify() {
+  const btn = document.getElementById('btnBrowserVerify');
+  btn.disabled = true;
+  btn.textContent = '请在弹出的浏览器中输入验证码...';
+  try {
+    await api(`/api/invoices/${currentInvId}/verify-browser`, { method: 'POST' });
+    toast('国税查验截图并合成 PDF 成功！');
+    openDetail(currentInvId);
+    loadInvoices();
+  } catch (e) {
+    toast(e.message);
+  } finally {
+    btn.disabled = false;
+    btn.textContent = '打开国税查验（自动填表+截标准图）';
+  }
+}
+
+async function recomposePdf() {
+  try {
+    await api(`/api/invoices/${currentInvId}/compose-pdf`, { method: 'POST' });
+    toast('已重新合成双页标准 PDF');
+    openDetail(currentInvId);
+  } catch (e) { toast(e.message); }
+}
+
+async function doAction(act) {
+  try {
+    await api(`/api/invoices/${currentInvId}/${act}`, { method: 'POST' });
+    toast('操作成功');
+    openDetail(currentInvId);
+    loadInvoices();
+  } catch (e) { toast(e.message); }
+}
+
+async function doReject() {
+  const reason = prompt('请输入退回原因：');
+  if (!reason) return;
+  try {
+    await api(`/api/invoices/${currentInvId}/reject`, {
+      method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ reason })
+    });
+    toast('已退回修订');
+    openDetail(currentInvId);
+    loadInvoices();
+  } catch (e) { toast(e.message); }
+}
+
+async function delInvoice() {
+  if (!confirm('确定删除该报销记录及全部材料？')) return;
+  try {
+    await api(`/api/invoices/${currentInvId}`, { method: 'DELETE' });
+    closeModal('detailModal');
+    toast('已删除');
+    loadInvoices();
+  } catch (e) { toast(e.message); }
+}
+
+async function batchExport() {
+  try {
+    const res = await api('/api/exports', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ inv_type: currentTab })
+    });
+    const blob = await res.blob();
+    const a = document.createElement('a');
+    a.href = URL.createObjectURL(blob);
+    a.download = `${STATUS_MAP[currentTab]}_导出.zip`;
+    a.click();
+  } catch (e) { toast(e.message); }
+}
+
+async function loadAdmin() {
+  try {
+    const [uData, lData] = await Promise.all([api('/api/users'), api('/api/logs')]);
+    document.getElementById('usersTbody').innerHTML = uData.items.map(u => `
+      <tr>
+        <td>${u.id}</td><td>${u.name}</td>
+        <td>${u.status ? '启用' : '禁用'}</td>
+        ${['ac_cmt','ac_check','ac_export','ac_set','ac_list'].map(k => `
+          <td><input type="checkbox" ${u[k] ? 'checked' : ''} onchange="togglePerm('${u.id}','${k}',this.checked)" /></td>
+        `).join('')}
+        <td><button class="btn" onclick="toggleUser('${u.id}', ${u.status ? 0 : 1})">${u.status ? '禁用' : '启用'}</button></td>
+      </tr>
+    `).join('');
+    document.getElementById('logsTbody').innerHTML = lData.items.map(l => `
+      <tr><td>${l.time}</td><td>${l.user_id}</td><td>${l.cmt_type}</td><td>${l.target_type}</td><td>${l.target_id}</td><td>${l.detail}</td></tr>
+    `).join('');
+  } catch (e) { toast(e.message); }
+}
+
+async function togglePerm(uid, key, val) {
+  const { items } = await api('/api/users');
+  const u = items.find(x => x.id === uid);
+  u[key] = val ? 1 : 0;
+  await api(`/api/users/${uid}/permissions`, {
+    method: 'PATCH', headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ ac_cmt: u.ac_cmt, ac_check: u.ac_check, ac_export: u.ac_export, ac_set: u.ac_set, ac_list: u.ac_list })
+  });
+  toast('权限已更新');
+}
+
+async function toggleUser(uid, status) {
+  await api(`/api/users/${uid}/status`, {
+    method: 'PATCH', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ status })
+  });
+  loadAdmin();
+}
+
+function openCreateUserModal() { document.getElementById('createUserModal').classList.add('open'); }
+async function submitCreateUser() {
+  try {
+    await api('/api/users', {
+      method: 'POST', headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        id: uId.value, name: uName.value, password: uPass.value,
+        ac_cmt: uCmt.checked ? 1 : 0, ac_check: uCheck.checked ? 1 : 0,
+        ac_export: uExport.checked ? 1 : 0, ac_set: uSet.checked ? 1 : 0, ac_list: uList.checked ? 1 : 0
+      })
+    });
+    closeModal('createUserModal');
+    toast('用户已创建');
+    loadAdmin();
+  } catch (e) { toast(e.message); }
+}
+
+init();
+</script>
+</body>
+</html>
