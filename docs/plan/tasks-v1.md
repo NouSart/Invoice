@@ -383,7 +383,7 @@ type ExportWorker interface { Run(ctx context.Context) }
 
 #### B4-T2 三态推导/重算/缺失项
 - **Owner**：BE1
-- **依赖**：B4-T1、B3-T1
+- **依赖**：B4-T1、B3-T1、B5-T1（MaterialRepo；可先用 fake 先行）
 - **接口**：`StatusService.Recalc/Issues`
 - **交付**：`inv_type` 0/1/2 推导 + 3 待修订（跳过判定）；已报销终态；缺失项列表；重算幂等。
 - **验收**：材料齐全→已处理；删必需材料→未处理；已报销不重算回退。
