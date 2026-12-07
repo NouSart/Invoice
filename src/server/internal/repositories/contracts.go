@@ -2,7 +2,8 @@
 //
 // 依据 tasks-v1 §4.3 与 §1.2「只通过接口通信」：
 //   - service 只依赖这里声明的 interface，不写 SQL；
-//   - 实现放 internal/repositories 的其它文件，本文件只有接口与查询对象。
+//   - 实现放 internal/repositories 的其它文件，本文件只有接口与查询对象；
+//   - 仓储只碰数据库，不碰文件系统（文件可读性属 storage.FileStore 的职责）。
 package repositories
 
 import "context"
@@ -18,7 +19,7 @@ type InvoiceQuery struct {
 	AmountMax *int64
 	Expense   *models.ExpenseType
 	Keyword   string
-	OwnerID   string // 为空表示不按 owner 过滤（ac_check / ac_set）
+	OwnerID   string // 按创建者过滤；invoices 无 owner_id 列，需 join cmt_log 的首条创建日志
 	Page      int
 	PageSize  int
 }
@@ -44,8 +45,10 @@ type InvoiceRepo interface {
 
 // MaterialRepo 材料仓储。
 //
-// ListByInvoice 必须返回"未软删"的全部材料，其中 Readable 由实现负责判定
-// （文件存在且可读），供 B4 的完整性判定直接使用。
+// 只返回材料行本身（未软删），不判断文件是否存在、是否可读、size 是否大于 0——
+// 那是 storage.FileStore 的职责，由 service 组装成 readable 再交给
+// completeness.Evaluate。这样仓储不依赖文件系统，换对象存储时不必改这里，
+// 单测也不需要造真实文件。
 type MaterialRepo interface {
 	Insert(ctx context.Context, in *models.Material) (models.Material, error)
 	ListByInvoice(ctx context.Context, invoiceID string) ([]models.Material, error)
@@ -89,5 +92,6 @@ type ExportRepo interface {
 	Create(ctx context.Context, in *models.ExportTask) (models.ExportTask, error)
 	Get(ctx context.Context, id string) (models.ExportTask, error)
 	UpdateStatus(ctx context.Context, id string, status string, errMsg string, filePath string) error
+	SetProgress(ctx context.Context, id string, processed int, total int) error
 	ListPending(ctx context.Context) ([]models.ExportTask, error)
 }
