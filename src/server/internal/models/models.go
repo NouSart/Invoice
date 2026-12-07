@@ -1,13 +1,13 @@
 // Package models 定义跨层共享的数据形状与枚举。
 //
-// 依据 design-v1.4「数据归属」与 supplement-v1.4 字段约定：
+// 依据 design-v1.5「数据归属」与 supplement-v1.4 字段约定：
 //   - 枚举值必须与数据库 CHECK / 列注释一致，避免「概念漂移」；
 //   - 本包只放 DB 行，与建表逐列对应；运行时结果（如「文件是否可读」）不进这里；
 //   - 时间列按各自列宽存字符串，API 层再转 RFC3339。
 package models
 
 // MaterialType 材料类型，取值与 invoice_materials.material_type 的 CHECK 一致。
-// 注意：查验是 "check"，不是 "verify"（见 supplement-v1.4 §5.2 / design-v1.4）。
+// 注意：查验是 "check"，不是 "verify"（见 supplement-v1.4 §5.2 / design-v1.5）。
 type MaterialType string
 
 const (
@@ -28,7 +28,7 @@ const (
 	ExpensePhysical    ExpenseType = 1 // 实物类，必须有使用记录
 )
 
-// InvType 记录状态，对应 invoice.inv_type（v1.4 四态）。
+// InvType 记录状态，对应 invoice.inv_type（v1.5 四态）。
 type InvType int
 
 const (
