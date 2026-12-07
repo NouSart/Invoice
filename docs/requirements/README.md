@@ -2,7 +2,7 @@
 
 > 本目录只放“需求与验收”，不放设计与计划。  
 > **权限**：本目录受保护；非管理员请勿修改；规则见 [../README.md](../README.md) §1.1。  
-> **先读顺序**：`baseline-v1.0.md`（原始需求）→ `supplement-v1.3.md`（多用户/权限/三库）→ `supplement-v1.4.md`（待修订状态与撤回/提交）→ [../design/design-v1.4.md](../design/design-v1.4.md)（怎么实现）。
+> **先读顺序**：`baseline-v1.0.md`（原始需求）→ `supplement-v1.3.md`（多用户/权限/三库）→ `supplement-v1.4.md`（待修订状态与撤回/提交）→ [../design/design-v1.5.md](../design/design-v1.5.md)（怎么实现）。
 
 ## 文档
 
@@ -11,7 +11,7 @@
 | [baseline-v1.0.md](baseline-v1.0.md) | 原始需求 V1.0：三态、四类材料、按类导出 ZIP、Docker 持久化 | 基线，原文不改 |
 | [supplement-v1.3.md](supplement-v1.3.md) | 多用户、5 个权限开关、`ac_check` 最终确认、审计、三库、字段语义 | 生效，被 v1.4 部分覆盖 |
 | [supplement-v1.4.md](supplement-v1.4.md) | 待修订状态、撤回/提交规则、`cmt_type=8` 删除、AC-15/16/17 | 生效，冲突时优先 |
-| [../design/design-v1.4.md](../design/design-v1.4.md) | 架构、目录、数据模型、接口、部署、决策档案 | 设计源 |
+| [../design/design-v1.5.md](../design/design-v1.5.md) | 架构、目录、数据模型、接口、部署、决策档案、字段对照 | 设计源 |
 
 ## 优先级
 

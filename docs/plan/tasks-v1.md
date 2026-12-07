@@ -1,6 +1,6 @@
 # 分块任务计划 v1 — 发票管理系统（多人协作）
 
-> **基于**：[设计文档-v1.4.md](../design/design-v1.4.md) + [需求补充-v1.4.md](../requirements/supplement-v1.4.md)。  
+> **基于**：[设计文档-v1.5.md](../design/design-v1.5.md) + [需求补充-v1.4.md](../requirements/supplement-v1.4.md)。  
 > **团队**：5 人 — BE1 / BE2 / FE1 / QA1 / FL1（2 后端、1 前端、1 测试、1 机动全栈）。  
 > **粒度**：Epic → Task → Subtask；**不估时**，只写依赖、接口、交付、验收、测试。  
 > **本步产出**：只写计划；不生成 OpenAPI/Go interface/migrations 代码。  
@@ -119,7 +119,7 @@ C0 ──▶ B1 ──▶ B2
 
 ### 4.1 HTTP（OpenAPI 唯一来源）
 
-按 v1.4 §8 的 25 个端点（含 `/api/health`）；`api/openapi.yaml` 是唯一来源。分组：
+按 v1.5 §8 的 25 个端点（含 `/api/health`）；`api/openapi.yaml` 是唯一来源。分组：
 
 - 认证：`/api/auth/login|logout|me|password`
 - 记录：`/api/records`、`/api/records/{id}`、`/api/records/counts`
@@ -708,7 +708,7 @@ type ExportWorker interface { Run(ctx context.Context) }
 
 - 需求基线：[baseline-v1.0.md](../requirements/baseline-v1.0.md)
 - 需求补充：[supplement-v1.4.md](../requirements/supplement-v1.4.md)
-- 设计：[设计文档-v1.4.md](../design/design-v1.4.md)
+- 设计：[设计文档-v1.5.md](../design/design-v1.5.md)
 
 **验收优先级**：需求补充 > 基线；设计不替代需求。
 
