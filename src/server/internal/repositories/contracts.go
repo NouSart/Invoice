@@ -77,11 +77,11 @@ type CmtLogRepo interface {
 
 // CmtLogQuery 日志查询条件。
 type CmtLogQuery struct {
-	CmtType   *int
-	TargetID  string
-	ActorID   string
-	Page      int
-	PageSize  int
+	CmtType  *int
+	TargetID string
+	ActorID  string
+	Page     int
+	PageSize int
 }
 
 // ExportRepo 导出任务仓储。
