@@ -89,32 +89,42 @@ type Material struct {
 	CreatedAt  string       // 14 位
 }
 
-// User 用户（users 表）。
+// User 用户（users 表），与建表逐列对应。
 type User struct {
-	ID       string
-	Name     string
-	Status   int  // 1 启用 / 0 禁用
-	AcCmt    bool // 可提交/编辑、上传材料
-	AcCheck  bool // 可最终确认（已处理→已报销）、可看全部
-	AcExport bool // 可导出
-	AcSet    bool // 可进后台
-	AcList   bool // 可看自己的历史
+	ID          string
+	Name        string
+	PassHash    string // pass_hash，argon2id 摘要；B1 登录必需
+	Status      int    // 1 启用 / 0 禁用
+	AcCmt       bool   // 可提交/编辑、上传材料
+	AcCheck     bool   // 可最终确认（已处理→已报销）、可看全部
+	AcExport    bool   // 可导出
+	AcSet       bool   // 可进后台
+	AcList      bool   // 可看自己的历史
+	CreatedAt   string // 14 位
+	UpdatedAt   string // 14 位
+	LastLoginAt string // 14 位；从未登录为空
 }
 
 // CmtLog 操作日志（cmt_log 表）。
 //
 // ID 用 string：cmt_log.idx 是 TEXT，存 14 位字符串，不是自增整数。
+//
+// 只有 target_id 一个字段：cmt_log 的唯一标识列叫 invoice_id（L541），
+// 但它按 D6 的语义是「目标 id」，不限于发票——故模型里命名为 TargetID，
+// 与列名 invoice_id 一一映射，不再保留第二个 InvoiceID 造成重复。
 type CmtLog struct {
 	ID         string // idx，14 位
 	CmtType    int    // 0 创建 / 1 更新 / 2 撤回 / 3 提交或重提 / 4 最终确认 / 5 导出 / 6 权限变更 / 7 登录失败 / 8 删除 / 9 启停 / 10 新建用户
 	TargetType int    // 0 发票 / 1 用户 / 2 导出 / 3 登录 / 4 系统
-	InvoiceID  string
-	TargetID   string
+	TargetID   string // 映射 cmt_log.invoice_id（D6：语义是目标 id）
 	ActorID    string
 	CreatedAt  string // 14 位
 }
 
-// ExportTask 导出任务（export_tasks 表）。
+// ExportTask 导出任务（export_tasks 表），与建表逐列对应。
+//
+// 不存路径：export_tasks 只有 file_name（L514）；ZIP 的实际路径由
+// EXPORTS_DIR + FileName 推导（L711-712），下载与 worker 都按这个规则拼。
 type ExportTask struct {
 	ID         string
 	Category   ExportCategory // 只含 0/1/2
@@ -124,7 +134,6 @@ type ExportTask struct {
 	Processed  int            // 已处理记录数，用于进度
 	FileName   string         // 产物文件名（如 export-20261207-0001.zip）
 	Error      string
-	FilePath   string
 	CreatedBy  string
 	CreatedAt  string
 	FinishedAt string
