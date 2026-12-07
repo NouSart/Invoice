@@ -39,20 +39,20 @@ const (
 
 // Invoice 一条报销记录（invoice 表）。
 type Invoice struct {
-	ID           string      // 12 位系统 ID（YYYYMMDD + 4 位当日序号）
-	Code         string      // 票面代码，可重复
-	IssueDate    string      // 开票日期，14 位
-	Seller       string      // 销售方
-	Buyer        string      // 购买方
-	Amount       int64       // 金额，整数分
-	Currency     string      // ISO 4217
-	ExpenseType  ExpenseType // amo_type
-	InvType      InvType     // inv_type
-	Tip          string      // 费用说明
-	ReimburseAt  string      // 报销时间，未报销为空
-	CreatedAt    string
-	UpdatedAt    string
-	OwnerID      string // 创建者 users.id
+	ID          string      // 12 位系统 ID（YYYYMMDD + 4 位当日序号）
+	Code        string      // 票面代码，可重复
+	IssueDate   string      // 开票日期，14 位
+	Seller      string      // 销售方
+	Buyer       string      // 购买方
+	Amount      int64       // 金额，整数分
+	Currency    string      // ISO 4217
+	ExpenseType ExpenseType // amo_type
+	InvType     InvType     // inv_type
+	Tip         string      // 费用说明
+	ReimburseAt string      // 报销时间，未报销为空
+	CreatedAt   string
+	UpdatedAt   string
+	OwnerID     string // 创建者 users.id
 }
 
 // Material 一份材料（invoice_materials 表）。
@@ -70,21 +70,21 @@ type Material struct {
 
 // User 用户（users 表）。
 type User struct {
-	ID          string
-	Name        string
-	Status      int  // 1 启用 / 0 禁用
-	AcCmt       bool // 可提交/编辑、上传材料
-	AcCheck     bool // 可最终确认（已处理→已报销）、可看全部
-	AcExport    bool // 可导出
-	AcSet       bool // 可进后台
-	AcList      bool // 可看自己的历史
+	ID       string
+	Name     string
+	Status   int  // 1 启用 / 0 禁用
+	AcCmt    bool // 可提交/编辑、上传材料
+	AcCheck  bool // 可最终确认（已处理→已报销）、可看全部
+	AcExport bool // 可导出
+	AcSet    bool // 可进后台
+	AcList   bool // 可看自己的历史
 }
 
 // CmtLog 操作日志（cmt_log 表）。
 type CmtLog struct {
 	ID         int64
-	CmtType    int    // 0 创建 / 1 更新 / 2 撤回 / 3 提交 / 4 确认 / 5 导出 / 6 权限 / 7 登录失败 / 8 删除 / 9 启停 / 10 新建用户
-	TargetType int    // 0 记录 / 1 用户 / 3 系统
+	CmtType    int // 0 创建 / 1 更新 / 2 撤回 / 3 提交 / 4 确认 / 5 导出 / 6 权限 / 7 登录失败 / 8 删除 / 9 启停 / 10 新建用户
+	TargetType int // 0 记录 / 1 用户 / 3 系统
 	InvoiceID  string
 	TargetID   string
 	ActorID    string
@@ -95,8 +95,8 @@ type CmtLog struct {
 type ExportTask struct {
 	ID         string
 	Category   InvType // 导出针对的业务类别 0/1/2
-	RecordIDs  string // 快照（JSON），生成任务时的记录 id 列表
-	Status     string // pending / running / done / failed
+	RecordIDs  string  // 快照（JSON），生成任务时的记录 id 列表
+	Status     string  // pending / running / done / failed
 	Error      string
 	FilePath   string
 	CreatedBy  string
