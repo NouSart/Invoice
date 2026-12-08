@@ -170,7 +170,10 @@ Invoice/
 ├─ docs/
 │  ├─ requirements/        # 需求基线 + 补充 + 索引
 │  ├─ design/              # 设计 v0.1–v1.5 + 已抛弃参考稿 + 索引
-│  └─ plan/                # 分块任务计划 + 索引
+│  ├─ plan/                # 分块任务计划 + 索引
+│  ├─ development/         # 开发文档（环境/验证）+ 索引
+│  ├─ deployment/          # 部署文档 + 索引
+│  └─ runbook/             # 运维手册 + 索引
 ├─ README.md
 └─ LICENSE
 ```
@@ -206,6 +209,9 @@ Invoice/
 | `docs/requirements/` | 现有 | 需求基线 + 补充 + 索引 | 设计正文、任务正文 | [requirements/README.md](docs/requirements/README.md) |
 | `docs/design/` | 现有 | 设计 v0.1–v1.5、已抛弃参考稿、索引 | 需求原文、任务正文 | [design/README.md](docs/design/README.md) |
 | `docs/plan/` | 现有 | 任务计划 + 计划索引 | 代码、设计正文 | [plan/README.md](docs/plan/README.md) |
+| `docs/development/` | 现有 | 开发文档（环境、验证、Windows TMP） | 部署/运维内容、代码 | [development/README.md](docs/development/README.md) |
+| `docs/deployment/` | 现有 | 部署文档（W4 编写） | 代码、运行数据 | [deployment/README.md](docs/deployment/README.md) |
+| `docs/runbook/` | 现有 | 运维手册（W4 编写） | 代码、运行数据 | [runbook/README.md](docs/runbook/README.md) |
 | `docs/<direction>/` | 登记后生效 | 贡献者方向文档：只放文档 + 同结构 README | 代码、运行数据、临时笔记；未登记先建 | [docs/README.md](docs/README.md) §1.1 |
 | `src/` | 计划中 | 要运行、要发布的代码 | 文档、测试数据、运行数据 | [design-v1.5.md](docs/design/design-v1.5.md) |
 | `src/server/` | 计划中 | Go 服务：`cmd/server` + `internal` + `migrations` | 前端代码、运行数据 | [design-v1.5.md](docs/design/design-v1.5.md) |
@@ -270,6 +276,7 @@ data/
 | 看多用户/权限/确认/审计的补充 | [supplement-v1.4.md](docs/requirements/supplement-v1.4.md) |
 | 看当前设计 | [docs/design/README.md](docs/design/README.md) → [design-v1.5.md](docs/design/design-v1.5.md) |
 | 看分块任务/多人协作 | [tasks-v1.md](docs/plan/tasks-v1.md) |
+| 看开发环境/怎么跑 | [docs/development/README.md](docs/development/README.md) |
 | 考古“为什么不是 Python/单库” | [reference-v1.1-python.md](docs/design/reference-v1.1-python.md) 文首 |
 | 看历史设计版本 | [docs/design/README.md](docs/design/README.md) |
 | 我要加自己方向的文档 | [docs/README.md](docs/README.md) §1.1 权限与目录边界 |
@@ -283,9 +290,34 @@ data/
 
 **当前尚不可运行。**
 
-仓库还没有 `src/`、数据库迁移、`docker-compose.yml` 和种子数据；现在执行 `docker compose up` 或 `go run` 都会失败。W0 完成后补：
+仓库已有 `src/server`（Go module、models、仓储契约、completeness），但还没有数据库迁移、`docker-compose.yml`、种子数据；`src/web` 仍在 PR 中。现在执行 `docker compose up` 或 `go run` 都会失败。
 
-- 环境要求（Go / Node / Docker 版本）；
+### 11.1 环境要求
+
+| 项 | 要求 | 当前实测 |
+| --- | --- | --- |
+| Node.js | ≥ 20 | `v24.20.0` |
+| npm | ≥ 10 | `11.19.0` |
+| Go | 1.27 | `go1.27.4 windows/amd64` |
+| Git | ≥ 2.40 | `2.55.0.windows.3` |
+| Docker | W4 才需要 | 当前未安装 |
+| OS | Windows 11 / Linux | Windows 11，PowerShell 5.1 |
+
+验证：
+
+```powershell
+node -v
+npm -v
+go version
+
+cd src/server
+go test ./...
+```
+
+完整说明（依赖安装、npm/Go 代理、Windows 下 esbuild 临时目录处理）见 [docs/development/development-v1.0.md](docs/development/development-v1.0.md)。
+
+### 11.2 W0 完成后补
+
 - `docker compose up` 启动与默认访问地址；
 - 管理员初始化；
 - `data/` 目录与备份/恢复步骤；

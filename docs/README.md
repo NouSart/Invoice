@@ -16,7 +16,9 @@
 | `requirements/` | 需求基线 V1.0 + 需求补充 v1.3/v1.4 + 索引 | 生效 | [requirements/README.md](requirements/README.md) |
 | `design/` | 设计 v0.1–v1.5 + 已抛弃的 Python 参考稿 + 索引 | 当前 v1.5 | [design/README.md](design/README.md) |
 | `plan/` | 分块任务计划 v1 + 索引 | 计划完成，代码未开始 | [plan/README.md](plan/README.md) |
-| `deployment.md` / `development.md` / `runbook.md` | 部署 / 开发 / 运维文档 | 计划中（占位四行头） | 文件自身 |
+| `development/` | 开发文档：环境要求、验证、Windows TMP + 索引 | 生效（v1.0） | [development/README.md](development/README.md) |
+| `deployment/` | 部署文档（W4 编写） | 计划中 | [deployment/README.md](deployment/README.md) |
+| `runbook/` | 运维手册（W4 编写） | 计划中 | [runbook/README.md](runbook/README.md) |
 | `docs/<direction>/` | 贡献者方向文档（登记后生效） | 登记后生效 | 该目录 `README.md` |
 
 ### 1.1 权限与目录边界（重要）
@@ -60,9 +62,10 @@
 
 ### 开发
 
-1. [design/design-v1.5.md](design/design-v1.5.md) — 先看接口边界与决策档案。
-2. [plan/tasks-v1.md](plan/tasks-v1.md) — 找自己的模块/Task、依赖、接口、验收。
-3. [requirements/supplement-v1.4.md](requirements/supplement-v1.4.md) — 权限/确认/字段语义。
+1. [development/README.md](development/README.md) — 先搭环境、跑构建。
+2. [design/design-v1.5.md](design/design-v1.5.md) — 先看接口边界与决策档案。
+3. [plan/tasks-v1.md](plan/tasks-v1.md) — 找自己的模块/Task、依赖、接口、验收。
+4. [requirements/supplement-v1.4.md](requirements/supplement-v1.4.md) — 权限/确认/字段语义。
 
 ### 测试
 

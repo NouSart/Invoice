@@ -417,7 +417,7 @@ Invoice/
 ├─ docs/
 │  ├─ README.md
 │  ├─ requirements/  design/  plan/          # 三个受保护目录 + 各自 README
-│  ├─ deployment.md  development.md  runbook.md   # 计划中（W0/W4）
+│  ├─ development/  deployment/  runbook/    # 文档子目录 + 版本文件
 │  └─ decisions/                                   # 待登记（C0-T5 需要）
 ├─ data/{db,files,exports}
 ├─ docker-compose.yml
@@ -430,7 +430,7 @@ Invoice/
 
 **为什么按用途分层**：一级目录回答“这批东西为什么存在”，不是按语言/前后端分；语言只在 `src/server`、`src/web` 出现。
 
-**说明**：`deployment.md`/`development.md`/`runbook.md` 目前只有四行头的占位，分别在 W4/W0/W4 编写；`docs/decisions/` 尚未创建，须先在 [docs/README.md](../README.md) §1.1 登记。
+**说明**：`docs/development/`、`docs/deployment/`、`docs/runbook/` 为文档子目录，版本文件为 `*-v1.0.md`；开发 v1.0 已生效（环境要求），部署/运维计划中（W4）。`docs/decisions/` 尚未创建，须先在 [docs/README.md](../README.md) §1.1 登记。
 
 ---
 
