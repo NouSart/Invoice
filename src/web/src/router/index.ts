@@ -18,23 +18,34 @@ declare module 'vue-router' {
     permission?: Permission[]
     /** 不进侧栏菜单（详情页、新建页等） */
     hidden?: boolean
+    /** 侧栏高亮的菜单路径；详情/新建页指向所属列表页 */
+    menuPath?: string
   }
+}
+
+/** 侧栏菜单项；菜单是唯一来源，禁止在布局里再写一份。 */
+export interface NavItem {
+  path: string
+  title: string
+  icon: string
+  /** 任一命中即可见；缺省 = 仅需登录 */
+  permission?: Permission[]
 }
 
 /**
  * 侧栏菜单：唯一来源。
  * 依据 supplement-v1.4 §5（权限与可见范围）与 tasks-v1 B6-T2。
  */
-export const navItems = [
+export const navItems: readonly NavItem[] = [
   { path: '/records', title: '报销记录', icon: 'Tickets' },
   { path: '/history', title: '历史记录', icon: 'Clock', permission: ['ac_list', 'ac_check'] },
   { path: '/exports', title: '导出', icon: 'Download', permission: ['ac_export'] },
-] as const
+]
 
-export const adminItems = [
+export const adminItems: readonly NavItem[] = [
   { path: '/admin/users', title: '用户与权限', icon: 'User', permission: ['ac_set'] },
   { path: '/admin/logs', title: '操作日志', icon: 'Document', permission: ['ac_set'] },
-] as const
+]
 
 const routes: RouteRecordRaw[] = [
   {
@@ -62,7 +73,7 @@ const routes: RouteRecordRaw[] = [
         path: 'records/new',
         name: 'record-create',
         component: () => import('@/views/records/RecordCreateView.vue'),
-        meta: { title: '新建报销', permission: ['ac_cmt'], hidden: true },
+        meta: { title: '新建报销', permission: ['ac_cmt'], hidden: true, menuPath: '/records' },
       },
       {
         path: 'records/:id',
@@ -72,6 +83,7 @@ const routes: RouteRecordRaw[] = [
           title: '报销详情',
           permission: ['ac_cmt', 'ac_list', 'ac_check', 'ac_set'],
           hidden: true,
+          menuPath: '/records',
         },
       },
       {

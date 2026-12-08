@@ -94,7 +94,7 @@ async function handleSubmit(): Promise<void> {
 }
 
 .login__card {
-  width: 360px;
+  width: var(--size-login-card);
   padding: var(--space-6);
   background: var(--color-bg-card);
   border: 1px solid var(--color-border-light);
@@ -109,11 +109,11 @@ async function handleSubmit(): Promise<void> {
 }
 
 .login__mark {
-  width: 36px;
-  height: 36px;
+  width: var(--size-brand-lg);
+  height: var(--size-brand-lg);
   border-radius: var(--radius-md);
   background: var(--color-text-primary);
-  color: #fff;
+  color: var(--color-text-inverse);
   display: inline-flex;
   align-items: center;
   justify-content: center;

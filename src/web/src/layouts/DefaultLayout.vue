@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed } from 'vue'
+import { computed, type Component } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import {
   Clock,
@@ -8,27 +8,29 @@ import {
   Tickets,
   User,
 } from '@element-plus/icons-vue'
-import { adminItems, navItems } from '@/router'
+import { adminItems, navItems, type NavItem } from '@/router'
 import { useAuthStore } from '@/stores/auth'
 
 const route = useRoute()
 const router = useRouter()
 const auth = useAuthStore()
 
-const ICONS = { Tickets, Clock, Download, User, Document } as const
+const ICONS: Record<string, Component> = { Tickets, Clock, Download, User, Document }
 
-type NavItem = (typeof navItems)[number] | (typeof adminItems)[number]
+function iconOf(name: string): Component {
+  return ICONS[name] ?? Tickets
+}
 
 function visible(item: NavItem): boolean {
-  const required = (item as { permission?: readonly string[] }).permission
-  return !required || auth.canAny(required as never)
+  return !item.permission || auth.canAny(item.permission)
 }
 
 const menuItems = computed(() => navItems.filter(visible))
 const adminMenuItems = computed(() => adminItems.filter(visible))
 const showAdmin = computed(() => adminMenuItems.value.length > 0)
 
-const currentPath = computed(() => route.path)
+/** 详情/新建页复用所属列表页的高亮（routes meta.menuPath）。 */
+const currentPath = computed(() => route.meta.menuPath ?? route.path)
 
 async function handleLogout(): Promise<void> {
   await auth.logout()
@@ -51,13 +53,13 @@ async function handleLogout(): Promise<void> {
         background-color="transparent"
       >
         <el-menu-item v-for="item in menuItems" :key="item.path" :index="item.path">
-          <el-icon><component :is="ICONS[item.icon as keyof typeof ICONS]" /></el-icon>
+          <el-icon><component :is="iconOf(item.icon)" /></el-icon>
           <span>{{ item.title }}</span>
         </el-menu-item>
 
         <el-sub-menu v-if="showAdmin" index="admin">
           <template #title>
-            <el-icon><component :is="ICONS.Document" /></el-icon>
+            <el-icon><component :is="iconOf('Document')" /></el-icon>
             <span>后台</span>
           </template>
           <el-menu-item v-for="item in adminMenuItems" :key="item.path" :index="item.path">
@@ -112,11 +114,11 @@ async function handleLogout(): Promise<void> {
 }
 
 .brand__mark {
-  width: 24px;
-  height: 24px;
+  width: var(--size-brand);
+  height: var(--size-brand);
   border-radius: var(--radius-sm);
   background: var(--color-text-primary);
-  color: #fff;
+  color: var(--color-text-inverse);
   display: inline-flex;
   align-items: center;
   justify-content: center;

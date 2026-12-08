@@ -1,7 +1,8 @@
 <script setup lang="ts">
 import { useRoute } from 'vue-router'
 import PageHeader from '@/components/PageHeader.vue'
-import StatusTag, { type InvType } from '@/components/StatusTag.vue'
+import StatusTag from '@/components/StatusTag.vue'
+import type { InvType } from '@/types/domain'
 
 const route = useRoute()
 

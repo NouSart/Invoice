@@ -23,6 +23,14 @@
   --radius-md: 6px;
   --radius-lg: 10px;
 
+  /* 固定尺寸（组件内不再写 px） */
+  --size-brand: 24px;
+  --size-brand-lg: 36px;
+  --size-status-tag: 22px;
+  --size-status-dot: 6px;
+  --size-login-card: 360px;
+  --size-empty-min: 240px;
+
   /* 文字 */
   --text-sm: 12px;
   --text-base: 14px;
@@ -39,6 +47,7 @@
   --color-text-regular: #606266;
   --color-text-secondary: #909399;
   --color-text-placeholder: #c0c4cc;
+  --color-text-inverse: #ffffff;
 
   /* 状态色：inv_type 0/1/2/3（与 supplement-v1.4 §1 对齐） */
   --color-status-unprocessed: #909399;

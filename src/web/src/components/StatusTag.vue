@@ -1,15 +1,14 @@
 <script setup lang="ts">
 import { computed } from 'vue'
+import type { InvType } from '@/types/domain'
 
 /**
- * F0 界面规范 · 状态标签：inv_type 0/1/2/3 的唯一渲染入口。
- *
- * TODO(C0-T1): 枚举改为引用生成的类型；当前字面量与 supplement-v1.4 §1 对齐：
- *   0 未处理 · 1 已处理 · 2 已报销 · 3 待修订
+ * F0 界面规范 · 状态标签：inv_type 0/1/2/3 的唯一渲染出口。
  * 任何页面不得自己写状态文案或颜色。
+ *
+ * 枚举值定义在 `types/domain.ts`，本组件只负责展示映射；
+ * 不在 .vue 里导出类型（非标准写法，也不利于跨文件引用）。
  */
-export type InvType = 0 | 1 | 2 | 3
-
 const props = defineProps<{ value: InvType }>()
 
 const META: Record<InvType, { text: string; color: string }> = {
@@ -35,7 +34,7 @@ const meta = computed(() => META[props.value] ?? META[0])
   align-items: center;
   gap: var(--space-1);
   padding: 0 var(--space-2);
-  height: 22px;
+  height: var(--size-status-tag);
   border: 1px solid;
   border-radius: var(--radius-sm);
   font-size: var(--text-sm);
@@ -44,8 +43,8 @@ const meta = computed(() => META[props.value] ?? META[0])
 }
 
 .status-tag__dot {
-  width: 6px;
-  height: 6px;
+  width: var(--size-status-dot);
+  height: var(--size-status-dot);
   border-radius: 50%;
 }
 </style>

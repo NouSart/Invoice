@@ -11,7 +11,7 @@ withDefaults(
   }>(),
   {
     description: '暂无数据',
-    minHeight: '240px',
+    minHeight: 'var(--size-empty-min)',
   },
 )
 </script>
