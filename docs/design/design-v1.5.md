@@ -391,6 +391,8 @@ data/db/{user,invoice,cmt_log}.db + data/files + data/exports
 
 ```text
 Invoice/
+├─ api/
+│  └─ openapi.yaml                   # OpenAPI 3.0 契约（C0-T1）
 ├─ src/
 │  ├─ server/                        # Go
 │  │  ├─ go.mod
@@ -790,7 +792,8 @@ POST /api/records/{id}/submit     权限 owner+ac_cmt；仅 inv_type=3
 ### 8.1 通用约定
 
 - 错误体：RFC 7807（`type` 相对路径 + `title/status/detail/instance`）。
-- HTTP 码：400 参数 / 401 未登录或被禁用 / 403 无权限 / 404 不存在 / 409 CAS 与重复 / 422 业务校验。
+- HTTP 码：400 参数 / 401 未登录或被禁用 / 403 无权限 / 404 不存在 / 409 状态冲突（CAS、重复、未就绪） / 422 业务校验 / 429 登录限速或锁定 / 503 依赖异常（仅健康检查）。
+- 请求/响应 DTO 以 [api/openapi.yaml](../../api/openapi.yaml) 为准，本节不重复字段。
 - 分页：`page`/`page_size`，响应 `{items,total,page,page_size}`。
 - 时间：API 用 RFC3339，DB 存 14 位。
 - counts：`{counts:{...},total}`，`total` 含待修订。

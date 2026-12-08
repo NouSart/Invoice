@@ -212,6 +212,7 @@ Invoice/
 | `docs/development/` | 现有 | 开发文档（环境、验证、Windows TMP） | 部署/运维内容、代码 | [development/README.md](docs/development/README.md) |
 | `docs/deployment/` | 现有 | 部署文档（W4 编写） | 代码、运行数据 | [deployment/README.md](docs/deployment/README.md) |
 | `docs/runbook/` | 现有 | 运维手册（W4 编写） | 代码、运行数据 | [runbook/README.md](docs/runbook/README.md) |
+| `api/` | 现有 | OpenAPI 3.0 契约 `openapi.yaml` | 业务实现、运行数据 | [tasks-v1.md](docs/plan/tasks-v1.md) C0-T1 |
 | `docs/<direction>/` | 登记后生效 | 贡献者方向文档：只放文档 + 同结构 README | 代码、运行数据、临时笔记；未登记先建 | [docs/README.md](docs/README.md) §1.1 |
 | `src/` | 计划中 | 要运行、要发布的代码 | 文档、测试数据、运行数据 | [design-v1.5.md](docs/design/design-v1.5.md) |
 | `src/server/` | 计划中 | Go 服务：`cmd/server` + `internal` + `migrations` | 前端代码、运行数据 | [design-v1.5.md](docs/design/design-v1.5.md) |

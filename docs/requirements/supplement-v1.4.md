@@ -97,7 +97,7 @@ inv_type=3 → 待修订（提交前不参与判定）
 ## 8. 通用契约
 
 1. 错误体：RFC 7807，字段 `type/title/status/detail/instance`；`type` 用相对路径（如 `/errors/material-missing`），`title` 用中文。
-2. HTTP 码：400 参数错误；401 未登录或被禁用；403 无权限；404 不存在；409 并发冲突/重复（CAS 失败、重复 id）；422 业务校验失败（如确认时材料不齐）。
+2. HTTP 码：400 参数错误；401 未登录或被禁用；403 无权限；404 不存在；409 状态冲突（CAS 失败、重复、未就绪）；422 业务校验失败（如确认时材料不齐）；429 登录限速或锁定；503 依赖异常（仅健康检查）。
 3. 分页：`page`（默认 1）、`page_size`（默认 20，最大 100）；响应 `{items,total,page,page_size}`。
 4. 时间：API 用 RFC3339（带时区）；DB 存 14 位；转换只在 `schemas` 层。
 5. counts：`{"counts":{"unprocessed":n,"processed":n,"reimbursed":n,"pending_revision":n},"total":n}`；`total` 含待修订。
