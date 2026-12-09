@@ -1,8 +1,8 @@
 -- +goose Up
 -- users 表（user.db）。字段与 design-v1.5 §5.5 逐列对应。
--- 用 IF NOT EXISTS 保证迁移可重复执行。
+-- 不使用 IF NOT EXISTS：它只判名字不校验结构，表已存在但结构不同时会静默通过；
 
-CREATE TABLE IF NOT EXISTS users (
+CREATE TABLE users (
   id            TEXT PRIMARY KEY,              -- 10 位数字，系统生成
   pass_hash     TEXT NOT NULL,                 -- argon2id（m=64MiB, t=3, p=2）
   name          TEXT NOT NULL DEFAULT '',
