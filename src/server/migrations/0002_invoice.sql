@@ -2,7 +2,7 @@
 -- invoice.db：报销记录、取号器、材料、导出任务。
 -- 字段与 design-v1.5 §5.5 逐列对应。
 
-CREATE TABLE IF NOT EXISTS invoices (
+CREATE TABLE invoices (
   id           TEXT PRIMARY KEY,                    -- 系统 12 位唯一「发票号码」
   code         TEXT NOT NULL DEFAULT '',            -- 票面代码，可重复
   date         TEXT NOT NULL,                       -- YYYYMMDD（8 位）
@@ -18,17 +18,17 @@ CREATE TABLE IF NOT EXISTS invoices (
   finish_date  TEXT                                 -- 14 位/空
 );
 
-CREATE INDEX IF NOT EXISTS idx_invoices_code    ON invoices(code);
-CREATE INDEX IF NOT EXISTS idx_invoices_status  ON invoices(inv_type, date);
-CREATE INDEX IF NOT EXISTS idx_invoices_updated ON invoices(update_time);
+CREATE INDEX idx_invoices_code    ON invoices(code);
+CREATE INDEX idx_invoices_status  ON invoices(inv_type, date);
+CREATE INDEX idx_invoices_updated ON invoices(update_time);
 
 -- 取号器：当天已用序号。写入用 INSERT ... ON CONFLICT(day) DO UPDATE SET last=last+1 RETURNING last
-CREATE TABLE IF NOT EXISTS id_seq (
+CREATE TABLE id_seq (
   day  TEXT PRIMARY KEY,
   last INTEGER NOT NULL
 );
 
-CREATE TABLE IF NOT EXISTS invoice_materials (
+CREATE TABLE invoice_materials (
   id            TEXT PRIMARY KEY,               -- 32 位 hex，同时作文件名
   invoice_id    TEXT NOT NULL,
   material_type TEXT NOT NULL
@@ -43,11 +43,11 @@ CREATE TABLE IF NOT EXISTS invoice_materials (
   deleted_at    TEXT
 );
 
-CREATE INDEX IF NOT EXISTS idx_materials_invoice
+CREATE INDEX idx_materials_invoice
   ON invoice_materials(invoice_id, material_type)
   WHERE deleted_at IS NULL;
 
-CREATE TABLE IF NOT EXISTS export_tasks (
+CREATE TABLE export_tasks (
   id          TEXT PRIMARY KEY,
   category    INTEGER NOT NULL,              -- 0 未处理 / 1 已处理 / 2 已报销
   status      TEXT NOT NULL,                 -- pending/running/done/failed
@@ -61,7 +61,7 @@ CREATE TABLE IF NOT EXISTS export_tasks (
   finished_at TEXT
 );
 
-CREATE INDEX IF NOT EXISTS idx_export_category ON export_tasks(category, status);
+CREATE INDEX idx_export_category ON export_tasks(category, status);
 
 -- +goose Down
 DROP TABLE IF EXISTS export_tasks;
