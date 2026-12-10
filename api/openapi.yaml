@@ -471,7 +471,7 @@ paths:
     get:
       tags: [Exports]
       summary: 导出进度
-      description: `ac_export` + 任务创建者。
+      description: "`ac_export` + 任务创建者。"
       responses:
         '200':
           description: 任务状态
@@ -496,7 +496,7 @@ paths:
     get:
       tags: [Exports]
       summary: 下载导出包
-      description: `ac_export` + 任务创建者；任务未完成 → 409；失败 → 404。
+      description: "`ac_export` + 任务创建者；任务未完成 → 409；失败 → 404。"
       responses:
         '200':
           description: ZIP 内容
