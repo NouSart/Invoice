@@ -23,29 +23,10 @@ declare module 'vue-router' {
   }
 }
 
-/** 侧栏菜单项；菜单是唯一来源，禁止在布局里再写一份。 */
-export interface NavItem {
-  path: string
-  title: string
-  icon: string
-  /** 任一命中即可见；缺省 = 仅需登录 */
-  permission?: Permission[]
-}
-
 /**
- * 侧栏菜单：唯一来源。
- * 依据 supplement-v1.4 §5（权限与可见范围）与 tasks-v1 B6-T2。
+ * 侧栏菜单不在这里维护：由路由派生（见 layouts/DefaultLayout.vue）。
+ * 同一条规则只写一份（docs/README §3）：守卫和菜单都读 `meta`。
  */
-export const navItems: readonly NavItem[] = [
-  { path: '/records', title: '报销记录', icon: 'Tickets' },
-  { path: '/history', title: '历史记录', icon: 'Clock', permission: ['ac_list', 'ac_check'] },
-  { path: '/exports', title: '导出', icon: 'Download', permission: ['ac_export'] },
-]
-
-export const adminItems: readonly NavItem[] = [
-  { path: '/admin/users', title: '用户与权限', icon: 'User', permission: ['ac_set'] },
-  { path: '/admin/logs', title: '操作日志', icon: 'Document', permission: ['ac_set'] },
-]
 
 const routes: RouteRecordRaw[] = [
   {
@@ -90,7 +71,7 @@ const routes: RouteRecordRaw[] = [
         path: 'history',
         name: 'history',
         component: () => import('@/views/history/HistoryView.vue'),
-        meta: { title: '历史记录', icon: 'Clock', permission: ['ac_list', 'ac_check'] },
+        meta: { title: '历史记录', icon: 'Clock', permission: ['ac_list', 'ac_check', 'ac_set'] },
       },
       {
         path: 'exports',

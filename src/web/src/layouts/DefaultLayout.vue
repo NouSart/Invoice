@@ -8,7 +8,7 @@ import {
   Tickets,
   User,
 } from '@element-plus/icons-vue'
-import { adminItems, navItems, type NavItem } from '@/router'
+import type { Permission } from '@/stores/auth'
 import { useAuthStore } from '@/stores/auth'
 
 const route = useRoute()
@@ -17,16 +17,36 @@ const auth = useAuthStore()
 
 const ICONS: Record<string, Component> = { Tickets, Clock, Download, User, Document }
 
-function iconOf(name: string): Component {
-  return ICONS[name] ?? Tickets
+function iconOf(name?: string): Component {
+  return (name && ICONS[name]) || Tickets
 }
 
-function visible(item: NavItem): boolean {
-  return !item.permission || auth.canAny(item.permission)
+interface MenuItem {
+  path: string
+  title: string
+  icon?: string
+  permission?: Permission[]
 }
 
-const menuItems = computed(() => navItems.filter(visible))
-const adminMenuItems = computed(() => adminItems.filter(visible))
+/**
+ * 菜单从路由派生：`meta.title` 且非 `hidden`、非 `public` 的路由就是菜单项。
+ * 路由是唯一来源，不再维护 navItems 副本（评审 R4）。
+ */
+const allMenuItems = computed<MenuItem[]>(() =>
+  router
+    .getRoutes()
+    .filter((r) => Boolean(r.meta.title) && !r.meta.hidden && !r.meta.public)
+    .map((r) => ({
+      path: r.path,
+      title: r.meta.title as string,
+      icon: r.meta.icon,
+      permission: r.meta.permission,
+    }))
+    .filter((item) => !item.permission || auth.canAny(item.permission)),
+)
+
+const menuItems = computed(() => allMenuItems.value.filter((i) => !i.path.startsWith('/admin')))
+const adminMenuItems = computed(() => allMenuItems.value.filter((i) => i.path.startsWith('/admin')))
 const showAdmin = computed(() => adminMenuItems.value.length > 0)
 
 /** 详情/新建页复用所属列表页的高亮（routes meta.menuPath）。 */

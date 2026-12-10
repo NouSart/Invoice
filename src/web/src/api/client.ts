@@ -9,32 +9,36 @@
  * 业务方法要等 api.d.ts（C0-T1）生成后按契约写。
  */
 
-/** RFC 7807 problem+json（design-v1.4 / tasks-v1 C0-T1 已定）。 */
+/**
+ * RFC 7807 problem+json，字段与 `api/openapi.yaml` 的 `Problem` 完全一致：
+ * required `[type, title, status]`，另可选 `detail` / `instance`。
+ *
+ * 前端按 `type` 分支（相对路径，如 `/errors/material-missing`）。
+ * 这里不引入第二套 `code` / `errors` / `requestId`——那会绕开契约建码表；
+ * 若确实需要，先改 OpenAPI 与设计，再回来加字段。
+ */
 export interface ProblemDetails {
   type?: string
   title?: string
   status?: number
   detail?: string
-  /** 字段级错误：key 为字段名，value 为提示 */
-  errors?: Record<string, string>
-  /** 业务错误码，前端按此做分支（不是靠字符串匹配 detail） */
-  code?: string
-  requestId?: string
+  instance?: string
 }
 
 export class ApiError extends Error {
   readonly status: number
-  readonly code?: string
-  readonly fieldErrors?: Record<string, string>
-  readonly requestId?: string
+  /** 契约里的错误类型（相对路径），调用方按它分支 */
+  readonly type?: string
+  readonly title?: string
+  readonly instance?: string
 
   constructor(status: number, problem: ProblemDetails) {
     super(problem.detail || problem.title || `请求失败（${status}）`)
     this.name = 'ApiError'
     this.status = status
-    this.code = problem.code
-    this.fieldErrors = problem.errors
-    this.requestId = problem.requestId
+    this.type = problem.type
+    this.title = problem.title
+    this.instance = problem.instance
   }
 }
 
@@ -66,7 +70,7 @@ export async function request<T>(path: string, options: RequestOptions = {}): Pr
   }
 
   const csrf = readCsrfToken()
-  if (csrf && init.headers instanceof Object) {
+  if (csrf) {
     ;(init.headers as Record<string, string>)['X-CSRF-Token'] = csrf
   }
 
