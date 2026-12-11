@@ -144,26 +144,49 @@ func (d *DB) Databases(ctx context.Context) ([]string, error) {
 	return out, rows.Err()
 }
 
-// Health 对三库各做一次读，用于 /api/health 的深检查。
+// Health 是 /api/health 的返回体，字段与 api/openapi.yaml 的 Health schema 一致。
+type Health struct {
+	Status  string `json:"status"`  // ok / degraded
+	DB      string `json:"db"`      // ok / error
+	Version string `json:"version"` // 三库中最大的迁移版本
+}
+
+// Health 对三库各做一次读，并按契约组装健康信息。
 //
-// 返回每个库的行数；任一库不可读就返回错误，避免把"连上了但库坏了"
-// 也报成健康。
-func (d *DB) Health(ctx context.Context) (map[string]int64, error) {
+// 不能只 Ping：Ping 只证明文件能打开，证明不了表还在。这里既读业务表
+// 证明表可读，也读三库各自的迁移版本，任一步失败即判定 degraded 并返回错误。
+func (d *DB) Health(ctx context.Context) (Health, error) {
+	out := Health{Status: "ok", DB: "ok"}
+
 	checks := []struct {
-		name  string
-		query string
+		schema string
+		table  string
 	}{
-		{FileUser, `SELECT count(*) FROM main.users`},
-		{FileInvoice, `SELECT count(*) FROM inv.invoices`},
-		{FileCmtLog, `SELECT count(*) FROM log.cmt_log`},
+		{SchemaMain, "users"},
+		{SchemaInvoice, "invoices"},
+		{SchemaCmtLog, "cmt_log"},
 	}
-	out := make(map[string]int64, len(checks))
+
+	var maxVersion string
 	for _, c := range checks {
 		var n int64
-		if err := d.h.QueryRowContext(ctx, c.query).Scan(&n); err != nil {
-			return nil, fmt.Errorf("db: 健康检查 %s 失败: %w", c.name, err)
+		q := fmt.Sprintf("SELECT count(*) FROM %s.%s", c.schema, c.table)
+		if err := d.h.QueryRowContext(ctx, q).Scan(&n); err != nil {
+			out.Status, out.DB = "degraded", "error"
+			return out, fmt.Errorf("db: 健康检查 %s.%s 失败: %w", c.schema, c.table, err)
 		}
-		out[c.name] = n
+
+		var v string
+		q = fmt.Sprintf("SELECT COALESCE(max(version), '') FROM %s.schema_migrations", c.schema)
+		if err := d.h.QueryRowContext(ctx, q).Scan(&v); err != nil {
+			out.Status, out.DB = "degraded", "error"
+			return out, fmt.Errorf("db: 读取 %s 的迁移版本失败: %w", c.schema, err)
+		}
+		if v > maxVersion {
+			maxVersion = v
+		}
 	}
+
+	out.Version = maxVersion
 	return out, nil
 }

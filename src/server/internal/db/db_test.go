@@ -109,7 +109,7 @@ func TestOpen_MigrationsRecordedOnce(t *testing.T) {
 	}
 }
 
-// TestOpen_Health 确认深检查能读到三库，并且能反映真实行数。
+// TestOpen_Health 确认深检查按契约返回三字段，且能反映库是否真可读。
 func TestOpen_Health(t *testing.T) {
 	d := openTest(t)
 	ctx := context.Background()
@@ -118,10 +118,11 @@ func TestOpen_Health(t *testing.T) {
 	if err != nil {
 		t.Fatalf("Health 失败: %v", err)
 	}
-	for _, f := range []string{FileUser, FileInvoice, FileCmtLog} {
-		if v, ok := got[f]; !ok || v != 0 {
-			t.Fatalf("%s 的行数 = %d（存在=%v），期望 0", f, v, ok)
-		}
+	if got.Status != "ok" || got.DB != "ok" {
+		t.Fatalf("Health = %+v，期望 status=ok db=ok", got)
+	}
+	if got.Version == "" {
+		t.Fatal("Version 为空，期望是已应用的迁移版本")
 	}
 
 	if _, err := d.SQL().ExecContext(ctx,
@@ -130,12 +131,12 @@ func TestOpen_Health(t *testing.T) {
 		t.Fatalf("插入用户失败: %v", err)
 	}
 
-	got, err = d.Health(ctx)
-	if err != nil {
-		t.Fatalf("Health 失败: %v", err)
+	var n int64
+	if err := d.SQL().QueryRowContext(ctx, `SELECT count(*) FROM main.users`).Scan(&n); err != nil {
+		t.Fatalf("查询 users 失败: %v", err)
 	}
-	if got[FileUser] != 1 {
-		t.Fatalf("users 行数 = %d，期望 1", got[FileUser])
+	if n != 1 {
+		t.Fatalf("users 行数 = %d，期望 1", n)
 	}
 }
 
@@ -170,12 +171,18 @@ func TestOpen_CrossDatabaseTransaction(t *testing.T) {
 		t.Fatalf("提交失败: %v", err)
 	}
 
-	got, err := d.Health(ctx)
-	if err != nil {
-		t.Fatalf("Health 失败: %v", err)
-	}
-	if got[FileUser] != 1 || got[FileInvoice] != 1 || got[FileCmtLog] != 1 {
-		t.Fatalf("三库行数 = %v，期望各 1", got)
+	for _, q := range []string{
+		`SELECT count(*) FROM main.users`,
+		`SELECT count(*) FROM inv.invoices`,
+		`SELECT count(*) FROM log.cmt_log`,
+	} {
+		var n int64
+		if err := d.SQL().QueryRowContext(ctx, q).Scan(&n); err != nil {
+			t.Fatalf("查询 %q 失败: %v", q, err)
+		}
+		if n != 1 {
+			t.Fatalf("%q 行数 = %d，期望 1", q, n)
+		}
 	}
 }
 
