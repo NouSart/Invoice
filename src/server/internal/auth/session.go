@@ -30,7 +30,8 @@ var ErrSessionInvalid = errors.New("auth: 会话无效")
 type Session struct {
 	UserID string `json:"uid"`
 	Issued int64  `json:"iat"`           // 签发时间（unix 秒）
-	PwdAt  int64  `json:"pwd,omitempty"` // 密码最后修改时间（unix 秒）
+	PwdAt  int64  `json:"pwa,omitempty"` // 密码最后修改时间（unix 秒）
+	PwdFP  string `json:"pwf,omitempty"` // 密码哈希指纹；改密后指纹变，旧会话立即失效
 }
 
 // ExpiresAt 返回该会话的过期时间。
