@@ -12,11 +12,13 @@ import (
 
 // Deps 是 handler 需要的依赖，通过显式注入而不是包级变量。
 type Deps struct {
-	DB      *db.DB
-	Log     *slog.Logger
-	Users   userStore
-	Signer  *auth.Signer
-	Limiter *LoginLimiter
+	DB       *db.DB
+	Log      *slog.Logger
+	Users    userStore
+	Invoices invoiceStore
+	Logs     logStore
+	Signer   *auth.Signer
+	Limiter  *LoginLimiter
 }
 
 // NewRouter 返回带路由表的 handler。
@@ -30,6 +32,11 @@ func NewRouter(d Deps) http.Handler {
 	mux.HandleFunc("POST /api/auth/login", d.Login)
 	mux.HandleFunc("POST /api/auth/logout", d.WithSession(d.WithCSRF(d.Logout)))
 	mux.HandleFunc("GET /api/auth/me", d.WithSession(d.Me))
+
+	mux.HandleFunc("GET /api/records", d.WithSession(d.ListRecords))
+	mux.HandleFunc("POST /api/records", d.WithSession(d.WithCSRF(d.CreateRecord)))
+	mux.HandleFunc("GET /api/records/counts", d.WithSession(d.CountsRecords))
+	mux.HandleFunc("GET /api/records/{id}", d.WithSession(d.GetRecord))
 
 	return mux
 }
