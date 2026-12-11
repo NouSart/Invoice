@@ -37,10 +37,17 @@ func (s *StatusService) Derive(ctx context.Context, inv models.Invoice) (models.
 	if !completeness.NeedsEvaluation(inv.InvType) {
 		return inv.InvType, nil
 	}
+	return s.Evaluate(ctx, inv)
+}
 
+// Evaluate 无视记录当前状态，只看材料给出 0（未处理）或 1（已处理）。
+//
+// 「提交」（待修订 → 未处理/已处理）要用这个方法：待修订按设计不参与判定，
+// 但提交时必须强行按材料重新算一次，否则会把 3 当结果写回去。
+func (s *StatusService) Evaluate(ctx context.Context, inv models.Invoice) (models.InvType, error) {
 	materials, err := s.Materials.ListByInvoice(ctx, inv.ID)
 	if err != nil {
-		return inv.InvType, fmt.Errorf("services: 读取材料失败: %w", err)
+		return models.InvUnprocessed, fmt.Errorf("services: 读取材料失败: %w", err)
 	}
 
 	readable := make(map[models.MaterialType]bool, len(materials))
