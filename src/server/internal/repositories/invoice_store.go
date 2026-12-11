@@ -164,6 +164,19 @@ func (s *InvoiceStore) Update(ctx context.Context, in *models.Invoice) error {
 	return mustAffect(res, "记录")
 }
 
+// SetStatus 只改状态与更新时间，其他字段不动。
+//
+// 材料增删后重算状态走这里：它不碰金额、日期，避免把用户的编辑覆盖掉。
+func (s *InvoiceStore) SetStatus(ctx context.Context, id string, t models.InvType) error {
+	res, err := s.h.ExecContext(ctx,
+		`UPDATE inv.invoices SET inv_type = ?, update_time = ? WHERE id = ?`,
+		int(t), time.Now().Format("20060102150405"), id)
+	if err != nil {
+		return fmt.Errorf("repositories: 更新记录状态失败: %w", err)
+	}
+	return mustAffect(res, "记录")
+}
+
 // Delete 删除一条记录。
 //
 // 材料行不在这里级联：软删材料是 B5 的职责，调用方按业务顺序处理。
