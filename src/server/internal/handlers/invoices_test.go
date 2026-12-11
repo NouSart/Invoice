@@ -12,6 +12,8 @@ import (
 	"invoice/server/internal/auth"
 	"invoice/server/internal/db"
 	"invoice/server/internal/repositories"
+	"invoice/server/internal/services"
+	"invoice/server/internal/storage"
 )
 
 // recordEnv 是一套「真库 + 真仓储 + 已登录」的环境。
@@ -55,13 +57,22 @@ func newRecordEnv(t *testing.T) *recordEnv {
 		t.Fatalf("NewSigner 失败: %v", err)
 	}
 
+	files, err := storage.New(t.TempDir())
+	if err != nil {
+		t.Fatalf("storage.New 失败: %v", err)
+	}
+	materials := repositories.NewMaterialStore(d.SQL())
+
 	deps := Deps{
-		DB:       d,
-		Users:    repositories.NewUserStore(d.SQL()),
-		Invoices: repositories.NewInvoiceStore(d.SQL()),
-		Logs:     repositories.NewCmtLogStore(d.SQL()),
-		Signer:   signer,
-		Limiter:  NewLoginLimiter(5, 5),
+		DB:        d,
+		Users:     repositories.NewUserStore(d.SQL()),
+		Invoices:  repositories.NewInvoiceStore(d.SQL()),
+		Logs:      repositories.NewCmtLogStore(d.SQL()),
+		Materials: materials,
+		Status:    services.NewStatusService(materials, files),
+		Files:     files,
+		Signer:    signer,
+		Limiter:   NewLoginLimiter(5, 5),
 	}
 	h := NewRouter(deps)
 

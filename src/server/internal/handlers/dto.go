@@ -21,6 +21,9 @@ func toRFC3339(s string) string {
 	return t.Format(time.RFC3339)
 }
 
+// nowStamp 返回库格式的当前时间（14 位）。
+func nowStamp() string { return time.Now().Format(dbTimeLayout) }
+
 // permissions 对应 openapi 的 Permissions schema。
 type permissions struct {
 	AcCmt    bool `json:"ac_cmt"`
