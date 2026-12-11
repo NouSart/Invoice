@@ -19,6 +19,8 @@ import (
 	"invoice/server/internal/db"
 	"invoice/server/internal/handlers"
 	"invoice/server/internal/repositories"
+	"invoice/server/internal/services"
+	"invoice/server/internal/storage"
 )
 
 // version 由构建时注入；未注入时为 dev。
@@ -69,14 +71,24 @@ func run() error {
 		return err
 	}
 
+	files, err := storage.New(env("FILES_DIR", "./var/files"))
+	if err != nil {
+		return fmt.Errorf("初始化文件存储失败: %w", err)
+	}
+
+	materials := repositories.NewMaterialStore(database.SQL())
+
 	deps := handlers.Deps{
-		DB:       database,
-		Log:      logger,
-		Users:    repositories.NewUserStore(database.SQL()),
-		Invoices: repositories.NewInvoiceStore(database.SQL()),
-		Logs:     repositories.NewCmtLogStore(database.SQL()),
-		Signer:   signer,
-		Limiter:  handlers.NewLoginLimiter(5, 15*time.Minute),
+		DB:        database,
+		Log:       logger,
+		Users:     repositories.NewUserStore(database.SQL()),
+		Invoices:  repositories.NewInvoiceStore(database.SQL()),
+		Logs:      repositories.NewCmtLogStore(database.SQL()),
+		Materials: materials,
+		Status:    services.NewStatusService(materials, files),
+		Files:     files,
+		Signer:    signer,
+		Limiter:   handlers.NewLoginLimiter(5, 15*time.Minute),
 	}
 
 	srv := &http.Server{
