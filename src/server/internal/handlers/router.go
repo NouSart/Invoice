@@ -6,21 +6,31 @@ import (
 	"net/http"
 	"time"
 
+	"invoice/server/internal/auth"
 	"invoice/server/internal/db"
 )
 
 // Deps 是 handler 需要的依赖，通过显式注入而不是包级变量。
 type Deps struct {
-	DB  *db.DB
-	Log *slog.Logger
+	DB      *db.DB
+	Log     *slog.Logger
+	Users   userStore
+	Signer  *auth.Signer
+	Limiter *LoginLimiter
 }
 
 // NewRouter 返回带路由表的 handler。
 //
-// 用 Go 1.22 起支持的「方法 + 路径」模式，路由表一眼能看完。
+// 公开端点：健康检查、登录。其余一律先过会话中间件；改状态的再过 CSRF。
 func NewRouter(d Deps) http.Handler {
 	mux := http.NewServeMux()
+
 	mux.HandleFunc("GET /api/health", d.Health)
+
+	mux.HandleFunc("POST /api/auth/login", d.Login)
+	mux.HandleFunc("POST /api/auth/logout", d.WithSession(d.WithCSRF(d.Logout)))
+	mux.HandleFunc("GET /api/auth/me", d.WithSession(d.Me))
+
 	return mux
 }
 
