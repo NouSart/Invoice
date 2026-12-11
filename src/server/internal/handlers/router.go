@@ -41,6 +41,11 @@ func NewRouter(d Deps) http.Handler {
 	mux.HandleFunc("POST /api/records", d.WithSession(d.WithCSRF(d.CreateRecord)))
 	mux.HandleFunc("GET /api/records/counts", d.WithSession(d.CountsRecords))
 	mux.HandleFunc("GET /api/records/{id}", d.WithSession(d.GetRecord))
+	mux.HandleFunc("PATCH /api/records/{id}", d.WithSession(d.WithCSRF(d.UpdateRecord)))
+	mux.HandleFunc("DELETE /api/records/{id}", d.WithSession(d.WithCSRF(d.DeleteRecord)))
+	mux.HandleFunc("POST /api/records/{id}/confirm", d.WithSession(d.WithCSRF(d.ConfirmRecord)))
+	mux.HandleFunc("POST /api/records/{id}/withdraw", d.WithSession(d.WithCSRF(d.WithdrawRecord)))
+	mux.HandleFunc("POST /api/records/{id}/submit", d.WithSession(d.WithCSRF(d.SubmitRecord)))
 
 	mux.HandleFunc("POST /api/records/{id}/materials", d.WithSession(d.WithCSRF(d.UploadMaterial)))
 	mux.HandleFunc("DELETE /api/materials/{mid}", d.WithSession(d.WithCSRF(d.DeleteMaterial)))

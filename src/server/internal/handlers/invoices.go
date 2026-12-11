@@ -17,8 +17,13 @@ type invoiceStore interface {
 	Create(ctx context.Context, in *models.Invoice) (models.Invoice, error)
 	Get(ctx context.Context, id string) (models.Invoice, error)
 	List(ctx context.Context, q repositories.InvoiceQuery) ([]models.Invoice, int64, error)
+	Update(ctx context.Context, in *models.Invoice) error
+	Delete(ctx context.Context, id string) error
 	Counts(ctx context.Context, ownerID string) (repositories.Counts, error)
 	SetStatus(ctx context.Context, id string, t models.InvType) error
+	MarkReimbursed(ctx context.Context, id string) (bool, error)
+	MarkRevision(ctx context.Context, id string) (bool, error)
+	MarkSubmitted(ctx context.Context, id string, to models.InvType) (bool, error)
 }
 
 // logStore 是 handler 用到的日志能力。

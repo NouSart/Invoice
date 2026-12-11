@@ -27,6 +27,7 @@ type materialStore interface {
 // statusDeriver 是状态服务的窄接口，便于测试替换。
 type statusDeriver interface {
 	Derive(ctx context.Context, inv models.Invoice) (models.InvType, error)
+	Evaluate(ctx context.Context, inv models.Invoice) (models.InvType, error)
 }
 
 // maxUploadBytes 是单份材料的上限（20 MiB）。
