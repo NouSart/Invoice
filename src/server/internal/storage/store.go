@@ -151,6 +151,43 @@ func (s *Store) Remove(relPath string) error {
 	return nil
 }
 
+// SaveTo 把 r 的内容写到指定相对路径（同名覆盖），返回大小与 sha256。
+//
+// 导出产物需要固定文件名（export-20261212-0001.zip），所以这里不像 Save
+// 那样自己生成 id；路径仍然走 resolve 校验，不能穿越出根目录。
+func (s *Store) SaveTo(relPath string, r io.Reader) (int64, string, error) {
+	abs, err := s.resolve(relPath)
+	if err != nil {
+		return 0, "", err
+	}
+	if err := os.MkdirAll(filepath.Dir(abs), 0o755); err != nil {
+		return 0, "", fmt.Errorf("storage: 创建目录失败: %w", err)
+	}
+
+	tmp, err := os.CreateTemp(filepath.Dir(abs), ".save-*")
+	if err != nil {
+		return 0, "", fmt.Errorf("storage: 创建临时文件失败: %w", err)
+	}
+	tmpName := tmp.Name()
+	defer func() {
+		_ = tmp.Close()
+		_ = os.Remove(tmpName)
+	}()
+
+	h := sha256.New()
+	size, err := io.Copy(io.MultiWriter(tmp, h), r)
+	if err != nil {
+		return 0, "", fmt.Errorf("storage: 写文件失败: %w", err)
+	}
+	if err := tmp.Close(); err != nil {
+		return 0, "", fmt.Errorf("storage: 关闭文件失败: %w", err)
+	}
+	if err := os.Rename(tmpName, abs); err != nil {
+		return 0, "", fmt.Errorf("storage: 重命名失败: %w", err)
+	}
+	return size, hex.EncodeToString(h.Sum(nil)), nil
+}
+
 // Root 返回根目录的绝对路径，仅供日志与排障。
 func (s *Store) Root() string { return s.root }
 
