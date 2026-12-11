@@ -7,6 +7,7 @@ import (
 	"net/http"
 	"net/http/httptest"
 	"strings"
+	"sync"
 	"testing"
 
 	"invoice/server/internal/auth"
@@ -61,18 +62,28 @@ func newRecordEnv(t *testing.T) *recordEnv {
 	if err != nil {
 		t.Fatalf("storage.New 失败: %v", err)
 	}
+	exportFiles, err := storage.New(t.TempDir())
+	if err != nil {
+		t.Fatalf("storage.New(exports) 失败: %v", err)
+	}
 	materials := repositories.NewMaterialStore(d.SQL())
 
+	wg := &sync.WaitGroup{}
+	t.Cleanup(wg.Wait)
+
 	deps := Deps{
-		DB:        d,
-		Users:     repositories.NewUserStore(d.SQL()),
-		Invoices:  repositories.NewInvoiceStore(d.SQL()),
-		Logs:      repositories.NewCmtLogStore(d.SQL()),
-		Materials: materials,
-		Status:    services.NewStatusService(materials, files),
-		Files:     files,
-		Signer:    signer,
-		Limiter:   NewLoginLimiter(5, 5),
+		WG:          wg,
+		DB:          d,
+		Users:       repositories.NewUserStore(d.SQL()),
+		Invoices:    repositories.NewInvoiceStore(d.SQL()),
+		Logs:        repositories.NewCmtLogStore(d.SQL()),
+		Materials:   materials,
+		Exports:     repositories.NewExportStore(d.SQL()),
+		ExportFiles: exportFiles,
+		Status:      services.NewStatusService(materials, files),
+		Files:       files,
+		Signer:      signer,
+		Limiter:     NewLoginLimiter(5, 5),
 	}
 	h := NewRouter(deps)
 
@@ -110,6 +121,16 @@ func (e *recordEnv) do(t *testing.T, method, path, body string, withCSRF bool) *
 }
 
 const validRecord = `{"date":"20261210","seller":"某某文具店","amount":12345,"amo_type":1,"tip":"打印纸"}`
+
+// rawPOST 发一个不带 Cookie 的 JSON POST（登录、改密这类入口用）。
+func (e *recordEnv) rawPOST(t *testing.T, path, body string) *httptest.ResponseRecorder {
+	t.Helper()
+	rec := httptest.NewRecorder()
+	req := httptest.NewRequest(http.MethodPost, path, strings.NewReader(body))
+	req.Header.Set("Content-Type", "application/json")
+	e.handler.ServeHTTP(rec, req)
+	return rec
+}
 
 // TestCreateRecord 确认 201、返回 12 位 ID、状态为未处理。
 func TestCreateRecord(t *testing.T) {

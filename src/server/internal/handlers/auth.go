@@ -98,7 +98,7 @@ func (d Deps) Login(w http.ResponseWriter, r *http.Request) {
 	}
 	u.LastLoginAt = at
 
-	token, err := d.Signer.Sign(auth.Session{UserID: u.ID, Issued: now.Unix()})
+	token, err := d.Signer.Sign(loginSession(u.ID, u.PassHash, now))
 	if err != nil {
 		d.log().Error("签发会话失败", "id", u.ID, "err", err)
 		writeProblem(w, problem{Type: "/errors/internal", Title: "签发会话失败", Status: http.StatusInternalServerError})
@@ -150,6 +150,11 @@ func (d Deps) WithSession(next http.HandlerFunc) http.HandlerFunc {
 		u, err := d.Users.GetByID(r.Context(), sess.UserID)
 		if err != nil || u.Status != 1 {
 			writeProblem(w, problem{Type: "/errors/unauthorized", Title: "账号不可用", Status: http.StatusUnauthorized})
+			return
+		}
+		// 改密后旧会话立即失效：指纹对不上就拒绝（老 token 没指纹时放行一次）。
+		if sess.PwdFP != "" && sess.PwdFP != auth.Fingerprint(u.PassHash) {
+			writeProblem(w, problem{Type: "/errors/unauthorized", Title: "密码已变更，请重新登录", Status: http.StatusUnauthorized})
 			return
 		}
 		next(w, r.WithContext(withUser(r.Context(), u)))
