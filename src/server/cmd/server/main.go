@@ -70,11 +70,13 @@ func run() error {
 	}
 
 	deps := handlers.Deps{
-		DB:      database,
-		Log:     logger,
-		Users:   repositories.NewUserStore(database.SQL()),
-		Signer:  signer,
-		Limiter: handlers.NewLoginLimiter(5, 15*time.Minute),
+		DB:       database,
+		Log:      logger,
+		Users:    repositories.NewUserStore(database.SQL()),
+		Invoices: repositories.NewInvoiceStore(database.SQL()),
+		Logs:     repositories.NewCmtLogStore(database.SQL()),
+		Signer:   signer,
+		Limiter:  handlers.NewLoginLimiter(5, 15*time.Minute),
 	}
 
 	srv := &http.Server{
