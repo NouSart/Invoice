@@ -20,6 +20,7 @@ type InvoiceQuery struct {
 	Expense   *models.ExpenseType
 	Keyword   string
 	OwnerID   string // 按创建者过滤；invoices 无 owner_id 列，需 join cmt_log 的首条创建日志
+	Sort      string // date / -date / amount / -amount / update_time / -update_time；空为默认（创建时间倒序）
 	Page      int
 	PageSize  int
 }
@@ -80,11 +81,14 @@ type CmtLogRepo interface {
 
 // CmtLogQuery 日志查询条件。
 type CmtLogQuery struct {
-	CmtType  *int
-	TargetID string
-	ActorID  string
-	Page     int
-	PageSize int
+	CmtType    *int
+	TargetType *int
+	TargetID   string
+	ActorID    string
+	DateFrom   string // YYYYMMDD
+	DateTo     string // YYYYMMDD
+	Page       int
+	PageSize   int
 }
 
 // ExportRepo 导出任务仓储。
