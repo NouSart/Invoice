@@ -12,6 +12,7 @@ import (
 	"net/http"
 	"os"
 	"os/signal"
+	"sync"
 	"syscall"
 	"time"
 
@@ -76,19 +77,30 @@ func run() error {
 		return fmt.Errorf("初始化文件存储失败: %w", err)
 	}
 
+	exportFiles, err := storage.New(env("EXPORTS_DIR", "./var/exports"))
+	if err != nil {
+		return fmt.Errorf("初始化导出目录失败: %w", err)
+	}
+
 	materials := repositories.NewMaterialStore(database.SQL())
 
+	// 后台导出任务会登记到这个 WaitGroup，退出前等它们跑完再关库。
+	wg := &sync.WaitGroup{}
+
 	deps := handlers.Deps{
-		DB:        database,
-		Log:       logger,
-		Users:     repositories.NewUserStore(database.SQL()),
-		Invoices:  repositories.NewInvoiceStore(database.SQL()),
-		Logs:      repositories.NewCmtLogStore(database.SQL()),
-		Materials: materials,
-		Status:    services.NewStatusService(materials, files),
-		Files:     files,
-		Signer:    signer,
-		Limiter:   handlers.NewLoginLimiter(5, 15*time.Minute),
+		WG:          wg,
+		DB:          database,
+		Log:         logger,
+		Users:       repositories.NewUserStore(database.SQL()),
+		Invoices:    repositories.NewInvoiceStore(database.SQL()),
+		Logs:        repositories.NewCmtLogStore(database.SQL()),
+		Materials:   materials,
+		Exports:     repositories.NewExportStore(database.SQL()),
+		ExportFiles: exportFiles,
+		Status:      services.NewStatusService(materials, files),
+		Files:       files,
+		Signer:      signer,
+		Limiter:     handlers.NewLoginLimiter(5, 15*time.Minute),
 	}
 
 	srv := &http.Server{
@@ -119,6 +131,15 @@ func run() error {
 	defer cancel()
 	if err := srv.Shutdown(shutdownCtx); err != nil {
 		return fmt.Errorf("优雅关闭失败: %w", err)
+	}
+
+	// 等后台导出任务结束（最多 30 秒），再关库，避免导出写到一半数据库没了。
+	done := make(chan struct{})
+	go func() { wg.Wait(); close(done) }()
+	select {
+	case <-done:
+	case <-time.After(30 * time.Second):
+		logger.Warn("等待后台导出任务超时，继续关闭")
 	}
 	logger.Info("已退出")
 	return nil
