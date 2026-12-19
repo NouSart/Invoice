@@ -82,26 +82,10 @@ func run() error {
 		return fmt.Errorf("初始化导出目录失败: %w", err)
 	}
 
-	materials := repositories.NewMaterialStore(database.SQL())
-
 	// 后台导出任务会登记到这个 WaitGroup，退出前等它们跑完再关库。
 	wg := &sync.WaitGroup{}
 
-	deps := handlers.Deps{
-		WG:          wg,
-		DB:          database,
-		Log:         logger,
-		Users:       repositories.NewUserStore(database.SQL()),
-		Invoices:    repositories.NewInvoiceStore(database.SQL()),
-		Logs:        repositories.NewCmtLogStore(database.SQL()),
-		Materials:   materials,
-		Exports:     repositories.NewExportStore(database.SQL()),
-		ExportFiles: exportFiles,
-		Status:      services.NewStatusService(materials, files),
-		Files:       files,
-		Signer:      signer,
-		Limiter:     handlers.NewLoginLimiter(5, 15*time.Minute),
-	}
+	deps := buildDeps(database, logger, signer, files, exportFiles, wg)
 
 	srv := &http.Server{
 		Addr:              env("ADDR", ":8080"),
@@ -143,6 +127,38 @@ func run() error {
 	}
 	logger.Info("已退出")
 	return nil
+}
+
+// buildDeps 组装 handler 需要的全部依赖。
+//
+// 抽成函数是为了让「启动装配」这一层能被测试覆盖：漏装某个依赖（比如
+// Exports / ExportFiles）时，对应端点会在运行期 nil panic，而 handlers
+// 包自己的测试因为另造了 Deps，发现不了这种漏装。
+func buildDeps(
+	database *db.DB,
+	logger *slog.Logger,
+	signer *auth.Signer,
+	files, exportFiles *storage.Store,
+	wg *sync.WaitGroup,
+) handlers.Deps {
+	h := database.SQL()
+	materials := repositories.NewMaterialStore(h)
+
+	return handlers.Deps{
+		WG:          wg,
+		DB:          database,
+		Log:         logger,
+		Users:       repositories.NewUserStore(h),
+		Invoices:    repositories.NewInvoiceStore(h),
+		Logs:        repositories.NewCmtLogStore(h),
+		Materials:   materials,
+		Exports:     repositories.NewExportStore(h),
+		ExportFiles: exportFiles,
+		Status:      services.NewStatusService(materials, files),
+		Files:       files,
+		Signer:      signer,
+		Limiter:     handlers.NewLoginLimiter(5, 15*time.Minute),
+	}
 }
 
 // newSigner 用 SESSION_KEY 构造会话签名器。
